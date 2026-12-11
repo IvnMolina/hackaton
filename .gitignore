@@ -1,0 +1,6 @@
+# Archivos que generan las pruebas automáticas
+pruebas/capturas/
+pruebas/perfil-navegador/
+
+# Python
+__pycache__/
