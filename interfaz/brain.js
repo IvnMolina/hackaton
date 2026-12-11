@@ -5,18 +5,18 @@
     mano a la vista → se enciende y se agita un poco
     pellizco      → se contrae
     sostiene algo → una onda lo recorre
-  Solo lee el estado de la simulación (window.__stark); no cambia nada en ella.
+  Solo lee el estado de las manos; no cambia nada en la simulación. En el menú, las manos llegan de la
+  ventana de la escena (window.starkManos, lo llena menu.js); en la misma página, de window.__stark.
   Es decorativo para lectores de pantalla: el texto «Mano izquierda / Mano derecha» dice lo mismo.
 */
 (() => {
   'use strict';
 
   const canvas = document.getElementById('mind');
-  const stark = window.__stark;
-  if (!canvas || !stark || !canvas.getContext) return;
+  const hands = (window.__stark && window.__stark.hands) || window.starkManos;
+  if (!canvas || !hands || !canvas.getContext) return;
 
   const ctx = canvas.getContext('2d');
-  const hands = stark.hands;
   const stateEls = { L: document.getElementById('mind-L'), R: document.getElementById('mind-R') };
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

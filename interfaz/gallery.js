@@ -4,7 +4,8 @@
   Las imágenes que agregas se guardan solo en este navegador (IndexedDB): no se suben a ningún lado
   y siguen ahí al recargar. Si el navegador no deja guardar, viven solo en la pestaña y se avisa.
   El cubo aparece como tarjeta, pero no se reemplaza: la demo lo necesita para agarrar, mover y girar.
-  Habla con app.js solo por el evento «stark:plan»; no toca la simulación.
+  Avisa lo elegido con el evento «stark:plan»; menu.js lo lleva a la ventana de la escena (app.js).
+  No toca la simulación.
 */
 (() => {
   'use strict';
