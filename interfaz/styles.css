@@ -188,22 +188,36 @@ button { font: inherit; color: inherit; }
 }
 .mode-status strong { color: var(--ink); font-weight: 700; }
 
-/* ---------- Menú (index.html) ---------- */
+/* ---------- Menú (index.html): cielo de estrellas, accesos arriba, estelas abajo ---------- */
+
+html:has(> body.page-menu) { background: #000; }
+.page-menu { position: relative; background: #000; }
+
+/* Estrellas y estelas (fondo.js): detrás de todo, a lo largo de toda la página. */
+.fondo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.page-menu .masthead, .page-menu .hub { position: relative; z-index: 1; }
 
 .hub {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--rail-w);
-  gap: var(--sp-6);
-  padding: var(--sp-2) var(--sp-6) var(--sp-6);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--sp-5);
+  padding: var(--sp-2) var(--sp-6) var(--sp-5);
   min-height: 0;
 }
 
-/* La escena arriba, a todo lo ancho, con el alto que sobre; las otras tres debajo, a su medida. */
+/* Los cuatro accesos en una fila, como las columnas de un pie de página; la escena, más ancha. */
 .menu {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: minmax(260px, 1fr) auto;
-  gap: var(--sp-4);
+  grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
   min-width: 0;
 }
 
@@ -211,10 +225,13 @@ button { font: inherit; color: inherit; }
   position: relative;
   display: flex;
   min-width: 0;
+  min-height: 200px;
   padding: var(--sp-5);
-  border: 1px solid var(--line-strong);
-  border-radius: 22px;
-  background: transparent;
+  border: 1px solid rgba(238, 241, 247, 0.16);
+  border-radius: 18px;
+  background: rgba(6, 9, 16, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   color: var(--ink);
   font: inherit;
   text-align: left;
@@ -222,24 +239,26 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
   transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
-.tile:not(.tile-scene) { min-height: 190px; }
-.tile:hover { background: rgba(18, 26, 43, 0.045); border-color: var(--ink-2); }
-.tile:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.tile:hover { background: rgba(22, 28, 44, 0.78); border-color: rgba(238, 241, 247, 0.4); }
+.tile:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
-.tile-body { flex: 1; display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
+.tile-body { flex: 1; display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
 .tile-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-2);
-  font: 800 clamp(1.6rem, 0.9rem + 1.4vw, 2.5rem) / 0.95 var(--font);
+  font: 800 clamp(1.4rem, 0.85rem + 1vw, 2rem) / 0.98 var(--font);
   font-stretch: 75%;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
 }
 .tile-title .count { margin-left: 0; font-stretch: 100%; }
-.tile-desc { max-width: 40ch; color: var(--ink-2); line-height: 1.45; }
+.tile-desc { max-width: 40ch; font-size: 0.875rem; color: var(--ink-2); line-height: 1.45; }
 /* Lo que pasa ahora con cada acceso, al pie. */
 .tile-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
   margin-top: auto;
   padding-top: var(--sp-3);
   border-top: 1px solid var(--line);
@@ -248,34 +267,37 @@ button { font: inherit; color: inherit; }
   overflow-wrap: anywhere;
 }
 .tile-foot[hidden] { display: none; }
+.tile-plan .plan-thumb { width: 48px; height: 30px; border-radius: 5px; }
 
 /* Sin la aplicación al lado (por ejemplo, publicada sola): se ve, pero no lleva a ningún lado. */
 .tile.is-unavailable { cursor: default; border-style: dashed; }
-.tile.is-unavailable:hover { background: transparent; border-color: var(--line-strong); }
+.tile.is-unavailable:hover { background: rgba(6, 9, 16, 0.62); border-color: rgba(238, 241, 247, 0.16); }
 .tile.is-unavailable .tile-title { color: var(--ink-2); }
 
-/* La escena: el aparato, oscuro como la mesa con el proyector. */
+/* La escena: el acceso principal, con un borde de los colores de las estelas. */
 .tile-scene {
-  grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-  gap: var(--sp-5);
-  padding: var(--sp-6);
-  background: var(--device);
+  grid-template-columns: minmax(0, 1fr) minmax(110px, 0.55fr);
+  gap: var(--sp-4);
   border-color: transparent;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 36px 70px -36px rgba(18, 26, 43, 0.75);
+  background:
+    linear-gradient(#05070c, #05070c) padding-box,
+    linear-gradient(100deg, #3f5cff, #22c4ff 28%, #2ee08a 48%, #ff4048 74%, #ff8028) border-box;
 }
-.tile-scene:hover { background: #121c31; border-color: transparent; }
-.tile-scene:focus-visible { outline-color: #121a2b; }   /* el anillo va sobre el papel */
-.tile-scene .tile-body { justify-content: flex-end; }
-.tile-scene .tile-title { font-size: clamp(2.5rem, 1.1rem + 3.4vw, 4.75rem); }
+.tile-scene:hover {
+  border-color: transparent;
+  background:
+    linear-gradient(#141a29, #141a29) padding-box,
+    linear-gradient(100deg, #3f5cff, #22c4ff 28%, #2ee08a 48%, #ff4048 74%, #ff8028) border-box;
+}
+.tile-scene .tile-title { font-size: clamp(2rem, 1rem + 2.1vw, 3.25rem); }
 
 .tile-meta {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
+  margin-top: auto;
+  padding-top: var(--sp-2);
   font-size: var(--fs-small);
   font-weight: 600;
   color: var(--ink-2);
@@ -291,7 +313,7 @@ button { font: inherit; color: inherit; }
 .tile-meta[data-state="open"]::before { background: #4fd2a0; box-shadow: 0 0 10px #4fd2a0; }
 
 /* La mesa vista desde arriba, en líneas: marco, cubo y plano. */
-.tile-art { width: 100%; height: 100%; max-height: 280px; align-self: center; }
+.tile-art { width: 100%; height: 100%; max-height: 170px; align-self: center; }
 .tile-art .art-frame { stroke: rgba(238, 241, 247, 0.35); stroke-width: 2; }
 .tile-art .art-plane { stroke: rgba(134, 196, 214, 0.85); stroke-width: 1.6; }
 .tile-art .art-cube { stroke: rgba(134, 196, 214, 0.95); stroke-width: 2; }
@@ -299,6 +321,41 @@ button { font: inherit; color: inherit; }
 
 /* Soltar archivos solo tiene sentido con mouse. */
 @media (pointer: coarse) { .if-mouse { display: none; } }
+
+/* Lo que percibe STARK: al centro de las estelas. La línea de arriba separa los accesos del dibujo,
+   como en un pie de página. */
+.page-menu .mind {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  min-height: 320px;
+  padding-top: var(--sp-3);
+  border-top: 1px solid rgba(238, 241, 247, 0.18);
+}
+.mind-bar {
+  justify-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+}
+.mind-note { font-size: var(--fs-small); color: var(--ink-2); }
+.mind-note[hidden] { display: none; }
+.page-menu .mind-canvas {
+  align-self: center;
+  width: min(560px, 100%);
+  height: clamp(180px, 30vh, 280px);
+  margin: var(--sp-3) 0;
+}
+/* Los nombres de las manos van sobre las estelas: con fondo, para que se lean. */
+.page-menu .mind-hands { width: min(560px, 100%); padding: 0 6%; gap: var(--sp-3); }
+.page-menu .mind-hands p {
+  justify-self: center;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.7);
+}
 
 /* ---------- La escena (escena.html): la mesa ocupa todo lo que se pueda ---------- */
 
@@ -613,35 +670,17 @@ html:has(> body.page-escena) { background: var(--device); }
 }
 .timeline button[aria-current="step"] .num { color: var(--ink); }
 
-/* ---------- Riel del menú: percepción y plano (sobre el papel) ---------- */
-
-.page-menu .rail {
-  display: grid;
-  align-content: start;
-  min-width: 0;
-  padding: 6px 4px 8px;
-}
-.mind-note {
-  margin-top: var(--sp-3);
-  font-size: var(--fs-small);
-  color: var(--ink-2);
-  text-align: center;
-  text-wrap: balance;
-}
-.mind-note[hidden] { display: none; }
+/* ---------- Títulos y «Lo que percibe STARK» ---------- */
 
 .rail-title {
   font-size: var(--fs-title);
   font-weight: 700;
 }
 
-/* Lo que percibe STARK */
-.mind { padding-bottom: var(--sp-4); }
 .mind-canvas {
   display: block;
   width: 100%;
   height: 156px;
-  margin: var(--sp-2) 0 var(--sp-1);
 }
 .mind-hands {
   display: grid;
@@ -665,28 +704,19 @@ html:has(> body.page-escena) { background: var(--device); }
   background: var(--line-strong);
 }
 .mind-state[data-state="on"]::before,
-.mind-state[data-state="pinch"]::before { background: #3f5fe0; }
+.mind-state[data-state="pinch"]::before { background: #5c7cff; }
 .mind-state[data-state="hold"] { color: var(--grab); }
 .mind-state[data-state="hold"]::before { background: var(--grab); }
 
-.rail-block { padding: var(--sp-4) 0; border-top: 1px solid var(--line); }
-
-/* Lo que se proyecta en el plano */
-.plan-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-2); }
-.plan-now { display: flex; align-items: center; gap: var(--sp-3); }
+/* Miniatura de lo que está en el plano */
 .plan-thumb {
   flex: none;
-  width: 96px;
-  height: 60px;
   border-radius: 8px;
   background: var(--sheet);
   object-fit: contain;
 }
 .plan-thumb[data-kind="carga"] { object-fit: cover; }
-.plan-text { min-width: 0; }
 .opt-title { font-weight: 600; }
-.plan-text .opt-title { overflow-wrap: anywhere; line-height: 1.3; }
-.opt-desc { font-size: var(--fs-small); color: var(--ink-2); line-height: 1.4; }
 
 /* Desplegables */
 
@@ -814,22 +844,22 @@ html:has(> body.page-escena) { background: var(--device); }
 
 /* ---------- Menú: pantallas medianas y bajas ---------- */
 
+/* Sin lugar para cuatro en fila: la escena arriba, las otras tres debajo. */
 @media (max-width: 1180px) {
-  :root { --rail-w: 290px; }
-  .tile { padding: var(--sp-4); }
-  .tile-scene { padding: var(--sp-5); }
+  .menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile-scene { grid-column: 1 / -1; min-height: 0; }
+  .tile { min-height: 170px; padding: var(--sp-4) var(--sp-5); }
 }
 
-/* Escritorio bajo (portátiles con zoom, 1366×657): cabecera en una línea. */
+/* Escritorio bajo (portátiles con zoom, 1366×657): cabecera en una línea, accesos a su medida. */
 @media (min-width: 960px) and (max-height: 820px) {
   :root { --fs-mark: 3.25rem; }
   .masthead { padding: var(--sp-4) var(--sp-6) var(--sp-3); gap: var(--sp-5); }
   .brand { grid-auto-flow: column; align-items: center; gap: var(--sp-4); }
-  .hub { padding-bottom: var(--sp-5); }
-  .menu { grid-template-rows: minmax(200px, 1fr) auto; }
-  .tile:not(.tile-scene) { min-height: 0; }
-  .tile-scene { padding: var(--sp-5) var(--sp-6); }
-  .mind-canvas { height: 132px; }
+  .hub { gap: var(--sp-4); padding-bottom: var(--sp-4); }
+  .tile { min-height: 0; }
+  .page-menu .mind { min-height: 260px; }
+  .page-menu .mind-canvas { height: clamp(150px, 26vh, 220px); }
 }
 
 /* ---------- Menú: móvil y tableta ---------- */
@@ -845,18 +875,18 @@ html:has(> body.page-escena) { background: var(--device); }
   .brand { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); }
   .badge { white-space: nowrap; }
 
-  .hub { display: block; padding: 0 var(--sp-4) var(--sp-5); }
-  .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; }
-  .tile:not(.tile-scene) { min-height: 150px; }
-  .tile-scene { min-height: 240px; }
-  .page-menu .rail { margin-top: var(--sp-5); padding: 0; }
-  .mind { max-width: 480px; width: 100%; justify-self: center; }
+  .hub { padding: 0 var(--sp-4) var(--sp-5); }
+  .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile-scene { grid-column: 1 / -1; }
+  .tile { min-height: 150px; }
+  .page-menu .mind { min-height: 380px; }
 }
 @media (max-width: 560px) {
   .menu { grid-template-columns: minmax(0, 1fr); }
-  .tile:not(.tile-scene) { min-height: 0; }
-  .tile-scene { grid-template-columns: minmax(0, 1fr); min-height: 0; padding: var(--sp-5); }
+  .tile { min-height: 0; }
+  .tile-scene { grid-template-columns: minmax(0, 1fr); padding: var(--sp-5); }
   .tile-art { display: none; }
+  .page-menu .mind-canvas { height: 200px; }
 }
 
 /* ---------- Escena: según el ancho de la ventana ---------- */

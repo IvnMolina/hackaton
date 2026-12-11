@@ -33,7 +33,6 @@
   const sceneTitle = $('escena-titulo');
   const sceneState = $('escena-estado');
   const mindNote = $('mind-note');
-  const galFoot = $('gal-foot');
   let open = false;
   let sceneMode = 'demo';
   let lastSeen = 0;
@@ -102,7 +101,6 @@
     const seq = ++planSeq;
     // Aquí está la persona que eligió la imagen: el aviso va en esta ventana.
     if (!d.silent) announce(`En el plano: ${d.name}.`);
-    galFoot.textContent = `En el plano: ${d.name}`;
     let blob = null;
     if (d.image) {
       blob = blobs.get(d.id) || await toBlob(d.image);
