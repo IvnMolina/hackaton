@@ -1,0 +1,163 @@
+// 3D: dibuja los objetos con Three.js para el proyector.
+//
+// Cámara ortográfica mirando la mesa desde arriba, en unidades de mesa:
+// x de 0 a 1 (ancho de la imagen), y de 0 al alto. En Three.js el eje y apunta hacia
+// arriba, así que un punto de la mesa (x, y) se dibuja en (x, -y).
+// El fondo es negro porque en un proyector el negro es luz apagada.
+
+import * as THREE from 'three';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+const HOLO = 0x9fe3f7;
+const AMBER = 0xffb547;
+
+export function createScene(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setClearColor(0x000000, 1);
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(0, 1, 0, -0.625, -10, 10);
+  const views = new Map();
+
+  function edges(geometry, width) {
+    const lines = new LineSegments2(
+      new LineSegmentsGeometry().fromEdgesGeometry(new THREE.EdgesGeometry(geometry)),
+      new LineMaterial({ color: HOLO, linewidth: width, transparent: true, depthTest: false }),
+    );
+    return lines;
+  }
+
+  function makeCube(o) {
+    const group = new THREE.Group();
+    // Inclinado fijo para que se lea como cubo visto desde arriba; el giro de la mano
+    // lo hace rotar alrededor del eje vertical de la mesa (group.rotation.z).
+    const tilt = new THREE.Group();
+    tilt.rotation.set(0.55, 0.7, 0);
+    const box = new THREE.BoxGeometry(o.size, o.size, o.size);
+    const fill = new THREE.Mesh(
+      box,
+      new THREE.MeshBasicMaterial({ color: HOLO, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+    );
+    const lines = edges(box, 3);
+    tilt.add(fill, lines);
+    group.add(tilt);
+    return { group, lines: [lines] };
+  }
+
+  function makePanel(o) {
+    const group = new THREE.Group();
+    const texture = new THREE.CanvasTexture(drawPlan());
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    const plane = new THREE.PlaneGeometry(o.w, o.h);
+    const mesh = new THREE.Mesh(
+      plane,
+      new THREE.MeshBasicMaterial({ map: texture, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    const outline = edges(plane, 2.5);
+    group.add(mesh, outline);
+    return { group, lines: [outline] };
+  }
+
+  function viewFor(o) {
+    let view = views.get(o.id);
+    if (!view) {
+      view = o.kind === 'cube' ? makeCube(o) : makePanel(o);
+      scene.add(view.group);
+      views.set(o.id, view);
+    }
+    return view;
+  }
+
+  function render(objects, { hidden = false } = {}) {
+    for (const o of objects) {
+      const view = viewFor(o);
+      view.group.visible = !hidden;
+      view.group.position.set(o.x, -o.y, 0);
+      view.group.rotation.z = -o.angle;
+      view.group.scale.setScalar(o.scale);
+      const color = o.holders.length ? AMBER : HOLO;
+      for (const line of view.lines) line.material.color.setHex(color);
+    }
+    renderer.render(scene, camera);
+  }
+
+  function resize(width, height) {
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(width, height, false);
+    camera.right = 1;
+    camera.bottom = -height / width;
+    camera.updateProjectionMatrix();
+  }
+
+  return { render, resize };
+}
+
+// Textura del plano de ejemplo: cuadrícula, una pieza con dos barrenos y una cota.
+// Lo negro no se ve: el material suma luz (AdditiveBlending).
+function drawPlan() {
+  const W = 1100;
+  const H = 700;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(159,227,247,0.16)';
+  ctx.lineWidth = 2;
+  for (let x = 50; x < W; x += 50) line(ctx, x, 0, x, H);
+  for (let y = 50; y < H; y += 50) line(ctx, 0, y, W, y);
+
+  ctx.fillStyle = '#9fe3f7';
+  ctx.font = '600 44px Bahnschrift, "Segoe UI", system-ui, sans-serif';
+  ctx.fillText('Plano de ejemplo', 40, 76);
+
+  const cx = W / 2;
+  const cy = H / 2 + 30;
+  const pw = W * 0.56;
+  const ph = H * 0.34;
+  ctx.strokeStyle = '#9fe3f7';
+  ctx.lineWidth = 6;
+  roundRect(ctx, cx - pw / 2, cy - ph / 2, pw, ph, ph / 2);
+  ctx.stroke();
+  for (const dx of [-pw * 0.3, pw * 0.3]) {
+    ctx.beginPath();
+    ctx.arc(cx + dx, cy, ph * 0.22, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.setLineDash([26, 12, 6, 12]);
+  ctx.lineWidth = 3;
+  line(ctx, cx - pw / 2 - 40, cy, cx + pw / 2 + 40, cy);
+  ctx.setLineDash([]);
+
+  const dy = cy + ph / 2 + 70;
+  ctx.lineWidth = 3;
+  line(ctx, cx - pw * 0.3, dy, cx + pw * 0.3, dy);
+  line(ctx, cx - pw * 0.3, dy - 18, cx - pw * 0.3, dy + 18);
+  line(ctx, cx + pw * 0.3, dy - 18, cx + pw * 0.3, dy + 18);
+  ctx.font = '600 40px Bahnschrift, "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('120 mm', cx, dy - 22);
+  return canvas;
+}
+
+function line(ctx, x1, y1, x2, y2) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}

@@ -1,0 +1,5 @@
+# Las librerías de vendor/ se guardan tal cual, byte por byte, sin convertir finales de
+# línea: así siguen coincidiendo con las sumas de verificación publicadas en npm.
+vendor/** -text
+*.wasm binary
+*.task binary
