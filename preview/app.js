@@ -555,6 +555,24 @@
       for (const [i, j] of CUBE.edges) { ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y); }
       ctx.stroke();
     }
+    // Marca de orientación: una esquina rellena en la cara de enfrente que se ve más grande
+    // (con la inclinación, la de arriba sale muy delgada). El cubo en alambre se ve casi
+    // igual girado 180°; con la esquina se lee cuánto giró y hacia dónde.
+    // Va en el color del estado (no ámbar fijo): ámbar ya significa "agarrado".
+    const area = (f) => Math.abs(f.reduce((s, i, j) => {
+      const p = pts[i], q = pts[f[(j + 1) % 4]];
+      return s + p.x * q.y - q.x * p.y;
+    }, 0));
+    const face = faces.slice(-3).reduce((best, x) => (area(x.f) > area(best.f) ? x : best)).f;
+    const [c, a, b] = [0, 1, 3].map((i) => pts[face[i]]);
+    const k = 0.5;
+    ctx.fillStyle = rgba(col, 0.9);
+    ctx.beginPath();
+    ctx.moveTo(c.x, c.y);
+    ctx.lineTo(c.x + (a.x - c.x) * k, c.y + (a.y - c.y) * k);
+    ctx.lineTo(c.x + (b.x - c.x) * k, c.y + (b.y - c.y) * k);
+    ctx.closePath();
+    ctx.fill();
   }
 
   function drawPanel(o, col, st) {
