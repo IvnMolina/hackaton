@@ -29,21 +29,23 @@
     [82, 218, 146],    // verde
     [170, 238, 168],   // verde claro
   ];
-  const ASLEEP = [168, 174, 188];   // gris azulado: la mano no está
+  const ASLEEP = [196, 199, 207];   // gris claro: la mano no está
   const LEVELS = 6;
   const SPR = 96;
 
+  // Esfera suave: brillo arriba a la izquierda y una orilla apenas más oscura,
+  // para que el racimo se lea como volumen y no como manchas.
   function makeSprite(rgb) {
     const c = document.createElement('canvas');
     c.width = c.height = SPR;
     const g = c.getContext('2d');
     const r = SPR / 2 - 3;
-    const lift = mix(rgb, [255, 255, 255], 0.38);
-    const deep = mix(rgb, [20, 30, 70], 0.16);
-    const grad = g.createRadialGradient(SPR / 2 - r * 0.28, SPR / 2 - r * 0.32, 0, SPR / 2, SPR / 2, r);
+    const lift = mix(rgb, [255, 255, 255], 0.5);
+    const deep = mix(rgb, [40, 52, 96], 0.1);
+    const grad = g.createRadialGradient(SPR / 2 - r * 0.3, SPR / 2 - r * 0.34, 0, SPR / 2, SPR / 2, r);
     grad.addColorStop(0, `rgb(${lift})`);
-    grad.addColorStop(0.55, `rgb(${rgb})`);
-    grad.addColorStop(0.9, `rgba(${deep},0.96)`);
+    grad.addColorStop(0.5, `rgb(${rgb})`);
+    grad.addColorStop(0.88, `rgba(${deep},0.92)`);
     grad.addColorStop(1, `rgba(${deep},0)`);
     if ('filter' in g) g.filter = 'blur(1.2px)';
     g.fillStyle = grad;
@@ -55,7 +57,7 @@
 
   const sprites = COLORS.map((rgb) => {
     const row = [];
-    for (let k = 0; k < LEVELS; k++) row.push(makeSprite(mix(rgb, ASLEEP, 0.72 * (1 - k / (LEVELS - 1)))));
+    for (let k = 0; k < LEVELS; k++) row.push(makeSprite(mix(rgb, ASLEEP, 0.93 * (1 - k / (LEVELS - 1)))));
     return row;
   });
 
@@ -140,7 +142,8 @@
       const persp = 1 + z2 * k * 0.16;
       sx[i] = ox + x1 * k * scale * persp;
       sy[i] = oy + y2 * k * scale * persp;
-      sr[i] = R * 0.2 * p.size * persp;
+      // Apagado, cada esfera es un poco más chica: el racimo se ve más quieto y más ligero.
+      sr[i] = R * (0.17 + 0.025 * g.on) * p.size * persp;
       g.zs[i] = z2 * k;
     }
     g.order.sort((a, b) => g.zs[a] - g.zs[b]);

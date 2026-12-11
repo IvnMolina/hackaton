@@ -5,6 +5,17 @@
   Color de agarre (ámbar en lo oscuro, ocre en el papel) = SOLO agarre activo.
 */
 
+/* La fuente va en la carpeta (licencia OFL en fuentes/OFL.txt): la maqueta funciona sin internet.
+   Es el subconjunto latino, que cubre el español (acentos, ñ, ¿¡, «»). */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  src: url("fuentes/bricolage-grotesque.woff2") format("woff2");
+}
+
 :root {
   /* Papel */
   --paper: #ece9e6;
@@ -237,7 +248,7 @@ button { font: inherit; color: inherit; }
   border-radius: 999px;
 }
 .view-switch button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 var(--sp-4);
   background: transparent;
   border: 0;
@@ -698,6 +709,12 @@ button { font: inherit; color: inherit; }
   .cue { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
   .cue-foot { padding-top: 0; }
   body[data-mode="demo"] .cue-foot { display: none; }
+}
+/* En escritorio estrecho la escena toma el alto que sobra: las notas reservan su lugar en los dos modos
+   (invisibles en la demo, y la de la rueda también en táctil), así la escena no cambia de alto al cambiar de modo. */
+@media (min-width: 960px) and (max-width: 1180px) {
+  body[data-mode="demo"] .cue-foot { display: grid; }
+  .cue-foot .note[hidden] { display: block; visibility: hidden; }
 }
 
 /* Escritorio bajo (portátiles con zoom, 1366×657, 1536×730): cabecera en una línea para dar alto a la escena. */

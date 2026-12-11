@@ -673,7 +673,9 @@
     setView(view);
     const fresh = !dlg.open;
     if (fresh) {
-      if (focusIndex == null && !uploads().length && !msgEl.textContent) say('Todavía no agregas imágenes. Usa «Agregar imágenes» o suéltalas aquí; mientras, están los planos incluidos.');
+      if (focusIndex == null && !uploads().length && !msgEl.textContent) say(coarse.matches
+        ? 'Todavía no agregas imágenes. Usa «Agregar imágenes»; mientras, están los planos incluidos.'
+        : 'Todavía no agregas imágenes. Usa «Agregar imágenes» o suéltalas aquí; mientras, están los planos incluidos.');
       dlg.showModal();
     }
     const i = focusIndex ?? activeIndexFor();
