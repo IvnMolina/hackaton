@@ -5,7 +5,31 @@ manos. Un proyector pinta los objetos, una webcam ve las manos desde arriba, y l
 agarra, mueve, gira y cambia de tamaño lo proyectado con un pellizco.
 
 Todo corre en el navegador, sin instalar nada con npm y sin internet: las librerías y el
-modelo de manos están en `vendor/`.
+modelo de manos están en `aplicacion/vendor/`.
+
+## Estructura del proyecto
+
+| Parte | Archivos | Cómo abrirla |
+| --- | --- | --- |
+| Aplicación de la mesa | `aplicacion/` | Abre `http://localhost:8000/aplicacion/operador.html` |
+| Maqueta interactiva | `interfaz/` | Abre `http://localhost:8000/interfaz/` desde el repositorio |
+| Pruebas automáticas | `pruebas/` | Ejecuta `pruebas\correr.ps1` con el servidor local activo |
+
+El trabajo en ramas separadas y los permisos de edición por carpeta están
+descritos en [AGENTS.md](AGENTS.md).
+
+La maqueta tiene su propio giro simulado. Para probar manualmente el giro de la
+aplicación, abre el operador con `?simulado`, abre la mesa y mantén presionado el
+mouse sobre el cubo mientras giras la rueda. La aplicación calcula el ángulo de la
+mano en `aplicacion/src/gesture.js` y aplica el giro al objeto en `aplicacion/src/objects.js`.
+
+Para verificar automáticamente el giro en ambos sentidos y que el cubo conserve
+su orientación al soltarlo y volver a agarrarlo, ejecuta desde la raíz, con Node 22
+o posterior y Chrome o Edge instalados:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File pruebas\correr.ps1 -Prueba mesa-simulada
+```
 
 ## Correrlo en tu computadora (equipo)
 
@@ -22,7 +46,7 @@ modelo de manos están en `vendor/`.
 Si dice que el puerto está ocupado, cierra otras ventanas de STARK y vuelve a intentar.
 
 Para generar el `.zip` desde el repo: `powershell -ExecutionPolicy Bypass -File herramientas\empaquetar.ps1`
-(queda en `dist\STARK.zip` y solo incluye lo que tiene commit).
+(queda en `dist\STARK.zip`, usa los archivos del último commit y excluye `interfaz/`).
 
 ## Cómo correrlo a mano
 
@@ -32,7 +56,7 @@ Necesitas Python 3 y Chrome o Edge.
 python servidor.py
 ```
 
-1. Abre `http://localhost:8000/operador.html` en la laptop. Usa siempre `localhost`:
+1. Abre `http://localhost:8000/aplicacion/operador.html` en la laptop. Usa siempre `localhost`:
    la calibración y el permiso de la cámara se guardan por dirección.
 2. Presiona **Abrir la ventana de la mesa**, arrastra esa ventana a la pantalla del
    proyector y presiona **Empezar en pantalla completa**. La primera vez el navegador pide
@@ -48,7 +72,7 @@ No abras dos ventanas de la mesa; si pasa, las dos lo avisan.
 
 ### Sin cámara ni proyector
 
-`http://localhost:8000/operador.html?simulado` abre todo con manos simuladas:
+`http://localhost:8000/aplicacion/operador.html?simulado` abre todo con manos simuladas:
 
 | Acción | Qué hace |
 | --- | --- |
@@ -84,31 +108,31 @@ Cada cuadro de la cámara pasa por estos módulos, en orden:
 
 | Archivo | Qué hace | Entrega |
 | --- | --- | --- |
-| `src/vision.js` | Abre la webcam y corre MediaPipe Hand Landmarker | 21 puntos por mano, de 0 a 1 en la imagen de la cámara |
-| `src/simulator.js` | Reemplaza a Vision con manos manejadas por el mouse | Lo mismo que Vision |
-| `src/calibration.js` | Homografía cámara → proyector a partir de 4 marcas | Una matriz de 3×3 guardada en el navegador |
-| `src/motion.js` | Sigue cada mano entre cuadros y suaviza sus puntos | Manos con número fijo, en unidades de mesa |
-| `src/gesture.js` | Decide si cada mano pellizca, dónde y con qué ángulo | Pellizco, punto, centro de la palma, ángulo |
-| `src/objects.js` | Reglas para agarrar, mover, girar y escalar | Posición, giro y tamaño de cada objeto |
-| `src/scene.js` | Dibuja los objetos con Three.js | Imagen para el proyector |
-| `src/overlay.js` | Retículas, pulsos, marcas de calibración y mensajes | Capa 2D encima de la escena |
-| `src/mesa.js` | Une todo en la ventana del proyector | |
-| `src/operador.js` | Ventana de la laptop: cámara con esqueleto, estado, botones | |
-| `src/channel.js` | Mensajes entre las dos ventanas (BroadcastChannel) | |
+| `aplicacion/src/vision.js` | Abre la webcam y corre MediaPipe Hand Landmarker | 21 puntos por mano, de 0 a 1 en la imagen de la cámara |
+| `aplicacion/src/simulator.js` | Reemplaza a Vision con manos manejadas por el mouse | Lo mismo que Vision |
+| `aplicacion/src/calibration.js` | Homografía cámara → proyector a partir de 4 marcas | Una matriz de 3×3 guardada en el navegador |
+| `aplicacion/src/motion.js` | Sigue cada mano entre cuadros y suaviza sus puntos | Manos con número fijo, en unidades de mesa |
+| `aplicacion/src/gesture.js` | Decide si cada mano pellizca, dónde y con qué ángulo | Pellizco, punto, centro de la palma, ángulo |
+| `aplicacion/src/objects.js` | Reglas para agarrar, mover, girar y escalar | Posición, giro y tamaño de cada objeto |
+| `aplicacion/src/scene.js` | Dibuja los objetos con Three.js | Imagen para el proyector |
+| `aplicacion/src/overlay.js` | Retículas, pulsos, marcas de calibración y mensajes | Capa 2D encima de la escena |
+| `aplicacion/src/mesa.js` | Une todo en la ventana del proyector | |
+| `aplicacion/src/operador.js` | Ventana de la laptop: cámara con esqueleto, estado, botones | |
+| `aplicacion/src/channel.js` | Mensajes entre las dos ventanas (BroadcastChannel) | |
 
 Unidades de mesa: 1 = ancho de la imagen proyectada (≈ 1.40 m con el Epson EB-725W a 65").
 
 Los umbrales del pellizco, el suavizado y el margen para agarrar están en
-`src/config.js`. Son estimaciones: hay que medirlos con manos reales. El operador muestra
+`aplicacion/src/config.js`. Son estimaciones: hay que medirlos con manos reales. El operador muestra
 en vivo la separación de los dedos de cada mano con los dos umbrales marcados.
 
-## Librerías incluidas en `vendor/`
+## Librerías incluidas en `aplicacion/vendor/`
 
 | Librería | Versión | Licencia |
 | --- | --- | --- |
-| MediaPipe Tasks Vision | 1.3.0 | Apache-2.0 (ver `vendor/mediapipe/LICENSE` y `NOTICE`) |
+| MediaPipe Tasks Vision | 1.3.0 | Apache-2.0 (ver `aplicacion/vendor/mediapipe/LICENSE` y `NOTICE`) |
 | Modelo Hand Landmarker (float16, versión 1) | 1 | Apache-2.0 |
-| Three.js | 0.187.0 | MIT (ver `vendor/three/LICENSE`) |
+| Three.js | 0.187.0 | MIT (ver `aplicacion/vendor/three/LICENSE`) |
 
 Se bajaron del registro de npm y de Google Storage, y se comprobó que las sumas sha512
 coinciden con las que publica npm.

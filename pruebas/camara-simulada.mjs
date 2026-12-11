@@ -32,8 +32,8 @@ const FAKE_CAMERA = `(() => {
   window.__fakeCamera = { ang, k, ox: 300, oy: 90 };
 })();`;
 
-const mesa = await newPage('/index.html', { width: 1280, height: 800, inject: FAKE_CAMERA });
-const op = await newPage('/operador.html', { width: 1440, height: 900 });
+const mesa = await newPage('/aplicacion/index.html', { width: 1280, height: 800, inject: FAKE_CAMERA });
+const op = await newPage('/aplicacion/operador.html', { width: 1440, height: 900 });
 await sleep(1500);
 await mesa.front();
 await mesa.evaluate(`localStorage.removeItem('stark.calibracion'); localStorage.removeItem('stark.camara'); document.getElementById('start-window').click()`);
@@ -87,7 +87,7 @@ await op.shot(join(OUT, 'operador-camara.png'));
 await mesa.front();
 
 // Una segunda ventana de la mesa abierta por error: el operador debe avisar.
-await newPage('/index.html');
+await newPage('/aplicacion/index.html');
 await sleep(2500);
 const link = await op.evaluate(`document.getElementById('link-status').textContent`);
 check('El operador avisa si hay dos ventanas de la mesa', /Hay 2 ventanas/.test(link), link);

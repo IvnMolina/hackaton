@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 export const PORT = Number(process.env.CDP_PORT ?? 9333);
-export const BASE = process.env.STARK_URL ?? 'http://localhost:8000';
+export const BASE = (process.env.STARK_URL ?? 'http://localhost:8000').replace(/\/+$/, '');
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let failures = 0;

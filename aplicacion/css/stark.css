@@ -49,6 +49,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 600; margin: 0; }
 .button.is-primary { background: var(--holo); border-color: var(--holo); color: var(--ink); }
 .button.is-primary:hover { background: #c4effb; }
 .button[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
+.button.is-small { font-size: 13px; padding: 7px 10px; }
 
 /* ---------- Mesa ---------- */
 
@@ -177,6 +178,46 @@ select {
 .objects li { display: grid; border-left: 2px solid var(--line-strong); padding-left: 12px; }
 .objects li.is-held { border-left-color: var(--amber); }
 .objects span { color: var(--muted); font-size: 13px; }
+
+/* Imágenes en el plano */
+.plan-now { margin: 0 0 10px; }
+.images { display: grid; gap: 8px; }
+.image {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 6px 12px;
+  align-items: center;
+  border-left: 2px solid var(--line-strong);
+  padding-left: 12px;
+}
+.image.is-current { border-left-color: var(--amber); }
+.image img {
+  width: 56px; height: 42px; object-fit: contain;
+  background: #000; border: 1px solid var(--line); border-radius: 4px;
+}
+.image-text { display: grid; min-width: 0; }
+.image-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.image-text span { color: var(--muted); font-size: 13px; }
+.image.is-current .image-text span { color: var(--amber); }
+.image-actions { grid-column: 2; display: flex; gap: 6px; }
+.images-msg:empty { display: none; }
+.images-msg.is-error { color: var(--danger); }
+
+/* Al arrastrar archivos sobre el operador */
+.operador.is-drop::after {
+  content: "Suelta las imágenes para agregarlas";
+  position: fixed;
+  inset: 12px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--amber);
+  border-radius: 10px;
+  background: rgba(7, 19, 29, 0.85);
+  color: var(--amber);
+  font: 600 26px var(--display);
+  pointer-events: none;
+  z-index: 10;
+}
 
 .events { display: grid; gap: 6px; font-size: 13px; }
 .events li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }

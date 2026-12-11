@@ -10,8 +10,8 @@ const OUT = process.argv[2] ?? join(import.meta.dirname, 'capturas');
 const span = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const turn = (a, b) => ((a - b + 540) % 360) - 180;   // diferencia de ángulos en grados, entre -180 y 180
 
-const mesa = await newPage('/index.html?simulado', { width: 1280, height: 800 });
-const op = await newPage('/operador.html?simulado', { width: 1440, height: 900 });
+const mesa = await newPage('/aplicacion/index.html?simulado', { width: 1280, height: 800 });
+const op = await newPage('/aplicacion/operador.html?simulado', { width: 1440, height: 900 });
 await sleep(1500);
 await mesa.front();
 await mesa.evaluate(`document.getElementById('start-window').click()`);

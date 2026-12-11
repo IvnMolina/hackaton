@@ -7,7 +7,7 @@
 #   powershell -ExecutionPolicy Bypass -File pruebas\correr.ps1
 #   powershell -ExecutionPolicy Bypass -File pruebas\correr.ps1 -Prueba calibracion
 #
-# Pruebas: calibracion, mesa-simulada, camara-simulada. Las capturas quedan en pruebas\capturas.
+# Pruebas: calibracion, mesa-simulada, camara-simulada, imagenes. Las capturas quedan en pruebas\capturas.
 
 param([string]$Prueba = "todas")
 
@@ -15,6 +15,8 @@ $aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
 $perfil = Join-Path $aqui "perfil-navegador"
 $capturas = Join-Path $aqui "capturas"
 New-Item -ItemType Directory -Force $capturas | Out-Null
+$base = if ($env:STARK_URL) { $env:STARK_URL.TrimEnd('/') } else { "http://localhost:8000" }
+$puertoCDP = if ($env:CDP_PORT) { $env:CDP_PORT } else { "9333" }
 
 $navegador = @(
   "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
@@ -24,7 +26,7 @@ $navegador = @(
 if (-not $navegador) { Write-Error "No encuentro Edge ni Chrome."; exit 1 }
 $nombre = Split-Path -Leaf $navegador
 
-try { Invoke-WebRequest "http://localhost:8000/index.html" -UseBasicParsing -Method Head | Out-Null }
+try { Invoke-WebRequest "$base/aplicacion/index.html" -UseBasicParsing -Method Head | Out-Null }
 catch { Write-Error "El servidor no responde. Corre primero: python servidor.py"; exit 1 }
 
 # Cierra solo los procesos del navegador que usan el perfil de estas pruebas.
@@ -35,12 +37,12 @@ function Stop-PruebaNavegador {
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 }
 
-$lista = if ($Prueba -eq "todas") { @("calibracion", "mesa-simulada", "camara-simulada") } else { @($Prueba) }
+$lista = if ($Prueba -eq "todas") { @("calibracion", "mesa-simulada", "camara-simulada", "imagenes") } else { @($Prueba) }
 $fallas = 0
 foreach ($p in $lista) {
   Write-Host "`n=== $p"
   Stop-PruebaNavegador
-  Start-Process -FilePath $navegador -ArgumentList "--headless=new", "--remote-debugging-port=9333", "--user-data-dir=$perfil", "--hide-scrollbars", "about:blank" | Out-Null
+  Start-Process -FilePath $navegador -WindowStyle Hidden -ArgumentList "--headless=new", "--remote-debugging-port=$puertoCDP", "--user-data-dir=`"$perfil`"", "--hide-scrollbars", "about:blank" | Out-Null
   Start-Sleep -Seconds 3
   node (Join-Path $aqui "$p.mjs") $capturas
   if ($LASTEXITCODE -ne 0) { $fallas++ }

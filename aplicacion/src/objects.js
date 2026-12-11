@@ -3,6 +3,8 @@
 // Cada objeto: { id, kind, name, x, y, angle, scale, holders, anchor }
 //   x, y en unidades de mesa; angle en radianes; scale relativa (1 = tamaño original).
 //   holders: ids de las manos que lo sostienen (0, 1 o 2).
+//   El plano además tiene w y h: cambian con la proporción de la imagen que muestre
+//   (ver setPanelAspect).
 //
 // Reglas (decididas por el equipo):
 //   - Pellizcar sobre un objeto lo agarra; separar los dedos lo suelta donde está.
@@ -21,11 +23,26 @@ const START = [
   { id: 'plano', kind: 'panel', name: 'el plano', x: 0.66, y: 0.3, w: 0.22, h: 0.14 },
 ];
 
+// Una imagen en el plano ocupa la misma área que el plano de ejemplo, con su proporción,
+// sin pasar de este largo por lado (0.36 ≈ 50 cm). Con las dos manos se puede agrandar.
+const PANEL = START.find((o) => o.id === 'plano');
+const PANEL_MAX_SIDE = 0.36;
+
+function panelSize(aspect) {
+  let w = Math.sqrt(PANEL.w * PANEL.h * aspect);
+  let h = w / aspect;
+  const fit = Math.min(1, PANEL_MAX_SIDE / Math.max(w, h));
+  w *= fit;
+  h *= fit;
+  return { w, h };
+}
+
 export function createObjects(getBounds) {
+  let panel = { w: PANEL.w, h: PANEL.h };
   let list = START.map(fresh);
 
   function fresh(o) {
-    return { ...o, angle: 0, scale: 1, holders: [], anchor: null };
+    return { ...o, ...(o.id === PANEL.id ? panel : {}), angle: 0, scale: 1, holders: [], anchor: null };
   }
 
   // Radio para agarrar, sin contar el margen.
@@ -133,6 +150,13 @@ export function createObjects(getBounds) {
     },
     reset() {
       list = START.map(fresh);
+    },
+    // Ajusta el plano a la proporción (ancho ÷ alto) de la imagen que muestra; null lo
+    // regresa al tamaño del plano de ejemplo. Conserva dónde está, su giro y su escala.
+    setPanelAspect(aspect) {
+      panel = aspect > 0 ? panelSize(aspect) : { w: PANEL.w, h: PANEL.h };
+      const o = list.find((obj) => obj.id === PANEL.id);
+      if (o) Object.assign(o, panel);
     },
   };
 }

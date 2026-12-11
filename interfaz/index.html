@@ -3,18 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ece9e6">
   <title>STARK: vista previa del prototipo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body data-mode="demo">
-  <!-- Fondo: estrellas y estelas de luz. Decorativo, se dibuja en backdrop.js. -->
-  <canvas id="backdrop" aria-hidden="true"></canvas>
-
   <a class="skip" href="#escena">Ir a la escena</a>
 
   <header class="masthead">
@@ -33,7 +30,19 @@
   </header>
 
   <main class="deck" id="escena" tabindex="-1">
-    <section class="scene-col" aria-label="Escena">
+    <!-- El aparato: la escena y sus controles, en oscuro como la mesa con el proyector. -->
+    <section class="scene-col on-dark" aria-label="Escena">
+      <div class="toolbar">
+        <div class="view-switch" role="group" aria-label="Qué se ve en la escena">
+          <button type="button" data-view="proyector" aria-pressed="false"><span class="opt-title">Entorno virtual</span></button>
+          <button type="button" data-view="mesa" aria-pressed="true"><span class="opt-title">Fondo de cámara simulado</span></button>
+        </div>
+        <div class="image-actions">
+          <button type="button" class="btn" id="btn-gallery" aria-haspopup="dialog">Mis imágenes <span class="count" id="img-count" hidden></span></button>
+          <button type="button" class="btn btn-primary" id="btn-add">Agregar imágenes</button>
+        </div>
+      </div>
+
       <div class="scene-wrap" id="scene-wrap">
         <canvas id="scene" role="img" aria-label="Mesa vista desde arriba con una interfaz proyectada: unas manos agarran, mueven, giran y agrandan objetos."></canvas>
         <p class="cam-tag" id="cam-tag" hidden>Solo lo que pinta el proyector: el negro es luz apagada.</p>
@@ -61,23 +70,22 @@
     </section>
 
     <div class="rail-col">
-    <aside class="rail" aria-label="Escena y detalles">
-      <section class="rail-block" aria-labelledby="scene-title">
-        <h2 class="rail-title" id="scene-title">Escena</h2>
-        <div class="scene-options" role="group" aria-labelledby="scene-title">
-          <button type="button" data-view="proyector" aria-pressed="false">
-            <span class="opt-title">Entorno virtual</span>
-            <span class="opt-desc">Solo lo que proyecta STARK, sobre fondo negro</span>
-          </button>
-          <button type="button" data-view="mesa" aria-pressed="true">
-            <span class="opt-title">Fondo de cámara simulado</span>
-            <span class="opt-desc">Mesa vista desde arriba, con manos simuladas</span>
-          </button>
+    <aside class="rail" aria-label="Percepción y detalles">
+      <!-- Dos racimos de esferas, uno por mano: laten según lo que STARK detecta. Decorativo; el texto de abajo dice lo mismo. -->
+      <section class="mind" aria-labelledby="mind-title">
+        <h2 class="rail-title" id="mind-title">Lo que percibe STARK</h2>
+        <canvas class="mind-canvas" id="mind" aria-hidden="true"></canvas>
+        <div class="mind-hands">
+          <p><span class="mind-side">Mano izquierda</span> <span class="mind-state" id="mind-L">No detectada</span></p>
+          <p><span class="mind-side">Mano derecha</span> <span class="mind-state" id="mind-R">No detectada</span></p>
         </div>
       </section>
 
       <section class="rail-block plan-block" aria-labelledby="plan-title">
-        <h2 class="rail-title" id="plan-title">En el plano</h2>
+        <div class="plan-head">
+          <h2 class="rail-title" id="plan-title">En el plano</h2>
+          <button type="button" class="btn btn-small" id="btn-plan-change" aria-haspopup="dialog" aria-describedby="plan-title plan-name">Cambiar</button>
+        </div>
         <div class="plan-now">
           <img class="plan-thumb" id="plan-thumb" alt="" width="96" height="60">
           <div class="plan-text">
@@ -85,7 +93,6 @@
             <p class="opt-desc">Lo que el proyector pinta sobre el plano</p>
           </div>
         </div>
-        <button type="button" class="btn plan-open" id="btn-gallery" aria-haspopup="dialog">Elegir qué se proyecta</button>
       </section>
 
       <details class="details">
@@ -163,24 +170,25 @@
   <!-- Avisos para lectores de pantalla: solo cambios significativos, nunca valores por cuadro. -->
   <p class="sr-only" id="sr-status" role="status" aria-live="polite" aria-atomic="true"></p>
 
-  <!-- Galería: elige qué se proyecta en el plano. Las imágenes cargadas no salen del navegador. -->
-  <dialog class="gallery" id="gallery" aria-labelledby="gallery-title">
+  <input type="file" id="g-file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" multiple hidden>
+
+  <!-- Mis imágenes: espiral o lista. Las imágenes se guardan solo en este navegador. -->
+  <dialog class="gallery on-dark" id="gallery" aria-labelledby="gallery-title">
     <header class="g-top">
-      <h2 class="g-title" id="gallery-title">Galería</h2>
-      <div class="g-views" role="group" aria-label="Vista de la galería">
+      <h2 class="g-title" id="gallery-title">Mis imágenes</h2>
+      <div class="g-views" role="group" aria-label="Vista">
         <button type="button" data-gview="spiral" aria-pressed="true">Espiral</button>
         <button type="button" data-gview="list" aria-pressed="false">Lista</button>
       </div>
-      <button type="button" class="btn g-upload" id="g-upload">Cargar foto o plano</button>
-      <input type="file" id="g-file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" multiple hidden>
+      <button type="button" class="btn btn-primary g-upload" id="g-upload">Agregar imágenes</button>
       <button type="button" class="btn g-close" id="g-close">Cerrar</button>
     </header>
 
     <p class="g-msg" id="g-msg" role="status" aria-live="polite"></p>
 
     <div class="g-stage" id="g-stage">
-      <ul class="g-spiral" id="g-spiral" aria-label="Objetos, fotos y planos"></ul>
-      <ul class="g-list" id="g-list" aria-label="Objetos, fotos y planos" hidden></ul>
+      <ul class="g-spiral" id="g-spiral" aria-label="Imágenes"></ul>
+      <ul class="g-list" id="g-list" aria-label="Imágenes" hidden></ul>
       <img class="g-peek" id="g-peek" alt="" hidden>
 
       <section class="g-detail" id="g-detail" aria-labelledby="g-d-name" hidden>
@@ -191,8 +199,8 @@
           <p class="g-d-note" id="g-d-note"></p>
           <div class="g-d-actions">
             <button type="button" class="btn btn-primary" id="g-d-project">Proyectar en el plano</button>
-            <button type="button" class="btn" id="g-d-back">Volver a la galería</button>
-            <button type="button" class="btn btn-quiet" id="g-d-remove">Quitar de la galería</button>
+            <button type="button" class="btn" id="g-d-back">Volver</button>
+            <button type="button" class="btn btn-quiet" id="g-d-remove">Quitar de mis imágenes</button>
           </div>
         </div>
       </section>
@@ -202,7 +210,7 @@
   </dialog>
 
   <script src="app.js"></script>
-  <script src="backdrop.js"></script>
+  <script src="brain.js"></script>
   <script src="gallery.js"></script>
 </body>
 </html>

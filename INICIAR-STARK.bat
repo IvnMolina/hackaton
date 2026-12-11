@@ -8,7 +8,7 @@ cd /d "%~dp0"
 
 set PUERTO=8000
 if not "%~1"=="" set PUERTO=%~1
-set URL=http://localhost:%PUERTO%/operador.html
+set URL=http://localhost:%PUERTO%/aplicacion/operador.html
 
 echo.
 echo  STARK

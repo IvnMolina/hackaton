@@ -64,6 +64,19 @@
         </div>
       </section>
 
+      <section id="images-section" class="images-section" aria-labelledby="images-title">
+        <h2 id="images-title">Imágenes en el plano</h2>
+        <p id="plan-now" class="plan-now">El plano muestra el plano de ejemplo.</p>
+        <ul id="images" class="images"></ul>
+        <div class="button-row">
+          <button id="btn-add-image" class="button" type="button">Agregar imágenes</button>
+          <button id="btn-plan-example" class="button" type="button">Volver al plano de ejemplo</button>
+        </div>
+        <input id="image-file" type="file" multiple hidden>
+        <p id="images-msg" class="hint images-msg" role="status"></p>
+        <p class="hint">PNG, JPG, WebP, GIF (solo el primer cuadro) o SVG; también puedes arrastrarlas a esta ventana. Los PDF hay que exportarlos antes a PNG o JPG. Se guardan solo en este navegador.</p>
+      </section>
+
       <section aria-labelledby="events-title">
         <h2 id="events-title">Eventos</h2>
         <ol id="events" class="events" aria-live="polite"></ol>

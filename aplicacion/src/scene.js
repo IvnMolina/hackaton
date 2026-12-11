@@ -4,6 +4,9 @@
 // x de 0 a 1 (ancho de la imagen), y de 0 al alto. En Three.js el eje y apunta hacia
 // arriba, así que un punto de la mesa (x, y) se dibuja en (x, -y).
 // El fondo es negro porque en un proyector el negro es luz apagada.
+//
+// El plano muestra el plano de ejemplo o una imagen que se agregó en el operador
+// (setPanelImage). Al cambiar la imagen o el tamaño del plano, su vista se vuelve a armar.
 
 import * as THREE from 'three';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
@@ -19,6 +22,9 @@ export function createScene(canvas) {
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(0, 1, 0, -0.625, -10, 10);
   const views = new Map();
+  let example = null; // canvas del plano de ejemplo, se dibuja una sola vez
+  let panelImage = null; // canvas de la imagen elegida, o null para el plano de ejemplo
+  let panelVersion = 0;
 
   function edges(geometry, width) {
     const lines = new LineSegments2(
@@ -47,7 +53,8 @@ export function createScene(canvas) {
 
   function makePanel(o) {
     const group = new THREE.Group();
-    const texture = new THREE.CanvasTexture(drawPlan());
+    example ??= drawPlan();
+    const texture = new THREE.CanvasTexture(panelImage ?? example);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
     const plane = new THREE.PlaneGeometry(o.w, o.h);
@@ -60,14 +67,38 @@ export function createScene(canvas) {
     return { group, lines: [outline] };
   }
 
+  // Lo que, si cambia, obliga a volver a armar la vista del objeto.
+  const keyOf = (o) => (o.kind === 'panel' ? `${o.w}×${o.h}#${panelVersion}` : '');
+
   function viewFor(o) {
     let view = views.get(o.id);
+    const key = keyOf(o);
+    if (view && view.key !== key) {
+      dispose(view);
+      view = null;
+    }
     if (!view) {
       view = o.kind === 'cube' ? makeCube(o) : makePanel(o);
+      view.key = key;
       scene.add(view.group);
       views.set(o.id, view);
     }
     return view;
+  }
+
+  function dispose(view) {
+    scene.remove(view.group);
+    view.group.traverse((node) => {
+      node.geometry?.dispose();
+      node.material?.map?.dispose();
+      node.material?.dispose();
+    });
+  }
+
+  // canvas con la imagen para el plano, o null para volver al plano de ejemplo.
+  function setPanelImage(canvas) {
+    panelImage = canvas;
+    panelVersion++;
   }
 
   function render(objects, { hidden = false } = {}) {
@@ -91,7 +122,7 @@ export function createScene(canvas) {
     camera.updateProjectionMatrix();
   }
 
-  return { render, resize };
+  return { render, resize, setPanelImage };
 }
 
 // Textura del plano de ejemplo: cuadrícula, una pieza con dos barrenos y una cota.

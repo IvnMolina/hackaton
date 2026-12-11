@@ -16,6 +16,7 @@ import { createScene } from './scene.js';
 import { createOverlay } from './overlay.js';
 import { createSimulator } from './simulator.js';
 import * as calib from './calibration.js';
+import * as imagenes from './imagenes.js';
 
 const CAMERA_KEY = 'stark.camara';
 const simulated = new URLSearchParams(location.search).has('simulado');
@@ -60,6 +61,7 @@ const app = {
   lastState: 0,
   lastThumb: 0,
   sendingThumb: false,
+  plan: null, // imagen en el plano: { id, name, width, height }, o null para el plano de ejemplo
 };
 
 // Cada ventana de la mesa tiene su propia identidad. Si por error hay dos abiertas,
@@ -248,6 +250,45 @@ function sendCalibration(status, message, points = null) {
   channel.send('calibration', { status, message, points });
 }
 
+// ---------- Imagen en el plano ----------
+// El operador manda la imagen ya reducida (ver imagenes.js), la guarda en el navegador y
+// anota cuál está en el plano. Así, si esta ventana se recarga, la vuelve a poner sola.
+
+let planToken = 0; // si llegan dos imágenes seguidas, gana la última
+
+async function showOnPlan(image, { quiet = false } = {}) {
+  const token = ++planToken;
+  if (!image) {
+    scene3d.setPanelImage(null);
+    objects.setPanelAspect(null);
+    app.plan = null;
+    if (!quiet) log('El plano muestra otra vez el plano de ejemplo');
+    return;
+  }
+  try {
+    const canvas = await imagenes.decodeImage(image.blob);
+    if (token !== planToken) return;
+    scene3d.setPanelImage(canvas);
+    objects.setPanelAspect(canvas.width / canvas.height);
+    app.plan = { id: image.id, name: image.name, width: canvas.width, height: canvas.height };
+    if (!quiet) log(`El plano muestra «${image.name}»`);
+  } catch (error) {
+    console.error(error);
+    if (token === planToken) notify(`No pude mostrar «${image.name}» en el plano`);
+  }
+}
+
+// Al abrir, la que estaba en el plano. Si mientras tanto el operador ya mandó otra, se ignora.
+(async () => {
+  const id = imagenes.planId();
+  if (!id) return;
+  const token = planToken;
+  const image = await imagenes.getImage(id).catch(() => null);
+  if (token !== planToken) return;
+  if (image) showOnPlan(image, { quiet: true });
+  else imagenes.setPlanId(null); // la quitaron desde otra ventana
+})();
+
 // ---------- Mensajes y teclas ----------
 
 function onMessage(msg) {
@@ -275,6 +316,7 @@ function onMessage(msg) {
       objects.reset();
       return log('Objetos en su lugar inicial');
     case 'camera': return switchCamera(msg.deviceId);
+    case 'plan': return showOnPlan(msg.image ?? null);
     case 'debug':
       app.debug = !app.debug;
       return;
@@ -353,6 +395,7 @@ function sendState() {
     viewport: [viewport.w, viewport.h],
     fullscreen: Boolean(document.fullscreenElement),
     pinch: CONFIG.pinch,
+    plan: app.plan,
     hands: app.tracks.map((t) => {
       const g = byId.get(t.id);
       return {

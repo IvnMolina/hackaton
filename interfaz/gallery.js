@@ -1,9 +1,9 @@
 /*
-  STARK: galería para elegir qué se proyecta en el plano.
-  Tarjetas en espiral (o en lista); al elegir una se ve en grande y se puede proyectar.
+  STARK: «Mis imágenes». Ventana con las imágenes en espiral (o en lista);
+  al elegir una se ve en grande y se puede proyectar en el plano.
+  Las imágenes que agregas se guardan solo en este navegador (IndexedDB): no se suben a ningún lado
+  y siguen ahí al recargar. Si el navegador no deja guardar, viven solo en la pestaña y se avisa.
   El cubo aparece como tarjeta, pero no se reemplaza: la demo lo necesita para agarrar, mover y girar.
-  Las fotos y planos que se cargan se quedan en este navegador (no se suben a ningún lado)
-  y se pierden al recargar la página.
   Habla con app.js solo por el evento «stark:plan»; no toca la simulación.
 */
 (() => {
@@ -12,6 +12,9 @@
   const dlg = document.getElementById('gallery');
   const btnOpen = document.getElementById('btn-gallery');
   if (!dlg || !btnOpen || typeof dlg.showModal !== 'function') return;
+  const btnAdd = document.getElementById('btn-add');
+  const btnChange = document.getElementById('btn-plan-change');
+  const countEl = document.getElementById('img-count');
 
   const $ = (id) => document.getElementById(id);
   const stage = $('g-stage');
@@ -40,7 +43,7 @@
   // ---------- Planos de ejemplo (dibujados aquí, con fondo transparente: se ven como luz proyectada) ----------
   const HOLO = '134,196,214';
   const ink = (a) => `rgba(${HOLO},${a})`;
-  const FONT = '"Archivo", system-ui, sans-serif';
+  const FONT = '"Bricolage Grotesque", system-ui, sans-serif';
 
   function sheet(draw) {
     const c = document.createElement('canvas');
@@ -205,19 +208,17 @@
   }
 
   // ---------- Contenido ----------
-  // kind: '3d' (no se reemplaza), 'ejemplo' (plano incluido), 'carga' (foto o plano cargado).
+  // kind: 'carga' (imagen que agregaste), 'ejemplo' (plano incluido), '3d' (el cubo: no se reemplaza).
+  // Orden: primero las tuyas (la más nueva primero), luego los planos incluidos y al final el cubo.
   const items = [];
   let activeId = 'ejemplo';
-  let uploadSeq = 0;
   let ready = false;
+  let persist = false;   // ¿se pueden guardar en este navegador?
 
   function buildExamples() {
     const make = (draw) => { const c = sheet(draw); return { canvas: c, url: c.toDataURL('image/png') }; };
     const ex = make(drawExample), planta = make(drawFloorPlan), soporte = make(drawBracket), cubo = make(drawCube);
     items.push(
-      { id: 'cubo', kind: '3d', name: 'Cubo', kindText: 'Objeto 3D',
-        note: 'El cubo siempre está sobre la mesa: la demo lo usa para agarrar, mover y girar. Lo que eliges en la galería se proyecta en el plano.',
-        thumb: cubo.url, image: null },
       { id: 'ejemplo', kind: 'ejemplo', name: 'Plano de ejemplo', kindText: 'Plano incluido',
         note: 'Una pieza con dos barrenos y su medida. Es lo que la demo proyecta si no eliges otra cosa.',
         thumb: ex.url, image: null },
@@ -227,11 +228,18 @@
       { id: 'soporte', kind: 'ejemplo', name: 'Soporte con cotas', kindText: 'Plano incluido',
         note: 'Un plano de taller: un soporte en L con cuatro barrenos.',
         thumb: soporte.url, image: soporte.canvas },
+      { id: 'cubo', kind: '3d', name: 'Cubo', kindText: 'Objeto 3D',
+        note: 'El cubo siempre está sobre la mesa: la demo lo usa para agarrar, mover y girar. Lo que eliges aquí se proyecta en el plano.',
+        thumb: cubo.url, image: null },
     );
   }
 
   const byId = (id) => items.find((it) => it.id === id);
   const isPhoto = (it) => it.kind === 'carga';
+  const uploads = () => items.filter(isPhoto);
+
+  const NOTE_SAVED = 'Guardada solo en este navegador: no se sube a ningún lado y sigue aquí aunque recargues la página.';
+  const NOTE_TAB = 'Está solo en esta pestaña: no se sube a ningún lado y se pierde si recargas la página.';
 
   function niceName(fileName) {
     const base = fileName.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -239,57 +247,136 @@
     return name.length > 48 ? `${name.slice(0, 47).trimEnd()}…` : name;
   }
 
-  // La imagen se reduce a 1600 px como máximo: dibujarla en cada cuadro de la escena sale barato.
-  async function loadFile(file) {
-    const url = URL.createObjectURL(file);
-    try {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = url;
-      await img.decode();
-      const w0 = img.naturalWidth || 1200, h0 = img.naturalHeight || 800;
-      const s = Math.min(1, 1600 / Math.max(w0, h0));
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(w0 * s));
-      c.height = Math.max(1, Math.round(h0 * s));
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      uploadSeq += 1;
-      return {
-        id: `carga-${uploadSeq}`, kind: 'carga', name: niceName(file.name), kindText: 'Foto o plano que cargaste',
-        note: 'Está solo en este navegador: no se sube a ningún lado y se pierde si recargas la página.',
-        thumb: url, image: c,
-      };
-    } catch (err) {
-      URL.revokeObjectURL(url);
-      throw err;
-    }
+  const newId = () => `carga-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+  function upload(id, name, blob, saved) {
+    return { id, kind: 'carga', name, kindText: 'Imagen que agregaste', note: saved ? NOTE_SAVED : NOTE_TAB,
+      thumb: URL.createObjectURL(blob), image: null, blob };
   }
 
+  // La imagen se reduce a 1600 px como máximo: se guarda más liviana y dibujarla en cada cuadro sale barato.
+  async function decodeToCanvas(src) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+    await img.decode();
+    const w0 = img.naturalWidth || 1200, h0 = img.naturalHeight || 800;
+    const s = Math.min(1, 1600 / Math.max(w0, h0));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w0 * s));
+    c.height = Math.max(1, Math.round(h0 * s));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  const canvasBlob = (c) => new Promise((resolve, reject) => {
+    // WebP guarda la transparencia de los planos; si el navegador no lo sabe escribir, entrega PNG.
+    c.toBlob((b) => (b ? resolve(b) : reject(new Error('toBlob'))), 'image/webp', 0.9);
+  });
+
+  // ---------- Guardado en el navegador (IndexedDB) ----------
+  const DB_NAME = 'stark-imagenes', STORE = 'imagenes', ACTIVE_KEY = 'stark-en-el-plano';
+  let dbPromise = null;
+
+  function openDb() {
+    if (!dbPromise) {
+      dbPromise = new Promise((resolve) => {
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' });
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+          req.onblocked = () => resolve(null);
+        } catch { resolve(null); }
+      });
+    }
+    return dbPromise;
+  }
+
+  async function store(mode, fn) {
+    const db = await openDb();
+    if (!db) throw new Error('sin IndexedDB');
+    return new Promise((resolve, reject) => {
+      const t = db.transaction(STORE, mode);
+      const req = fn(t.objectStore(STORE));
+      t.oncomplete = () => resolve(req ? req.result : undefined);
+      t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error);
+    });
+  }
+
+  function remember(key, value) {
+    try { localStorage.setItem(key, value); } catch { /* sin almacenamiento: no pasa nada */ }
+  }
+  function recall(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+
+  async function loadSaved() {
+    persist = !!(await openDb());
+    if (!persist) return [];
+    let recs = [];
+    try { recs = (await store('readonly', (s) => s.getAll())) || []; } catch { return []; }
+    recs.sort((a, b) => b.added - a.added);
+    const out = [];
+    for (const r of recs) {
+      if (!(r && r.blob)) continue;
+      const it = upload(r.id, r.name, r.blob, true);
+      try { it.image = await decodeToCanvas(it.thumb); out.push(it); } catch { URL.revokeObjectURL(it.thumb); }
+    }
+    return out;
+  }
+
+  // ---------- Agregar imágenes ----------
   async function addFiles(fileList) {
     const files = [...(fileList || [])];
-    if (!files.length) return;
+    if (!files.length) return 0;
     const images = files.filter((f) => /^image\//.test(f.type));
     const pdfs = files.filter((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)).length;
     const other = files.length - images.length - pdfs;
     const added = [];
-    let failed = 0;
-    for (const f of images) {
-      try { added.push(await loadFile(f)); } catch { failed += 1; }
+    let failed = 0, unsaved = 0;
+    const batch = Date.now();
+    for (const [n, f] of images.entries()) {
+      const src = URL.createObjectURL(f);
+      try {
+        const c = await decodeToCanvas(src);
+        const blob = await canvasBlob(c);
+        const id = newId();
+        let saved = false;
+        if (persist) {
+          // La primera del lote queda primero también después de recargar.
+          try { await store('readwrite', (s) => s.put({ id, name: niceName(f.name), blob, added: batch - n })); saved = true; }
+          catch { unsaved += 1; }
+        }
+        const it = upload(id, niceName(f.name), blob, saved);
+        it.image = c;
+        added.push(it);
+      } catch { failed += 1; }
+      finally { URL.revokeObjectURL(src); }
     }
-    const at = items.length;
-    items.push(...added);
+    items.unshift(...added);
     const parts = [];
-    if (added.length === 1) parts.push(`Se cargó «${added[0].name}». Elígela para proyectarla.`);
-    else if (added.length > 1) parts.push(`Se cargaron ${added.length} imágenes. Elige una para proyectarla.`);
+    if (added.length === 1) parts.push(`Se agregó «${added[0].name}». Elígela para proyectarla.`);
+    else if (added.length > 1) parts.push(`Se agregaron ${added.length} imágenes. Elige una para proyectarla.`);
     if (failed) parts.push(failed === 1 ? 'Una imagen no se pudo abrir.' : `${failed} imágenes no se pudieron abrir.`);
+    if (unsaved) parts.push('El navegador no dejó guardar todas: las que no se guardaron se pierden al recargar.');
+    else if (added.length && !persist) parts.push('Este navegador no deja guardarlas: se pierden al recargar.');
     if (pdfs) parts.push('Los PDF todavía no se pueden mostrar: exporta el plano como PNG o JPG.');
     if (other) parts.push('Solo se aceptan imágenes PNG, JPG, WebP, GIF o SVG.');
     say(parts.join(' '));
-    render();
-    if (added.length) focusItem(at);
+    updateCount();
+    return added.length;
   }
 
-  // ---------- Dibujo de la galería ----------
+  function updateCount() {
+    if (!countEl) return;
+    const n = uploads().length;
+    countEl.textContent = String(n);
+    countEl.hidden = n === 0;
+  }
+
+  // ---------- Dibujo de la ventana ----------
   let view = 'spiral';
 
   function el(tag, cls, text) {
@@ -323,16 +410,17 @@
       b.dataset.index = String(i);
       b.append(el('span', 'g-row-name', it.name));
       if (active) b.append(el('span', 'g-row-tag', 'En el plano'));
+      else if (isPhoto(it)) b.append(el('span', 'g-row-tag is-mine', 'Tuya'));
       b.append(el('span', 'sr-only', `, ${it.kindText}`));
       row.append(b);
       listEl.append(row);
     });
-    // Tarjeta para cargar, al final de la espiral.
+    // Tarjeta para agregar, al final de la espiral.
     const li = el('li', 'g-item');
     const up = el('button', 'g-card is-upload');
     up.type = 'button';
     up.dataset.action = 'upload';
-    up.append(el('span', 'g-up-plus', '+'), el('span', 'g-up-title', 'Cargar foto o plano'), el('span', 'g-up-desc', 'PNG, JPG, WebP o SVG'));
+    up.append(el('span', 'g-up-plus', '+'), el('span', 'g-up-title', 'Agregar imágenes'), el('span', 'g-up-desc', 'PNG, JPG, WebP, GIF o SVG'));
     up.firstChild.setAttribute('aria-hidden', 'true');
     li.append(up);
     spiralEl.append(li);
@@ -430,9 +518,9 @@
   function onPick(e) {
     const b = e.target.closest('button');
     if (!b || swallowClick) return;
-    if (b.dataset.action === 'upload') { fileInput.click(); return; }
+    if (b.dataset.action === 'upload') { pickFiles(); return; }
     const it = items[Number(b.dataset.index)];
-    if (it) openDetail(it, b);
+    if (it) openDetail(it);
   }
   spiralEl.addEventListener('click', onPick);
   listEl.addEventListener('click', onPick);
@@ -466,9 +554,9 @@
     stage.classList.toggle('is-spiral', v === 'spiral');
     const touch = coarse.matches;
     hintEl.textContent = v === 'spiral'
-      ? (touch ? 'Desliza para recorrer la espiral. Toca una tarjeta para verla.'
-        : 'Recorre la espiral con la rueda, arrastrando o con las flechas. Elige una tarjeta para verla, o suelta aquí tus imágenes.')
-      : (touch ? 'Toca un nombre para verlo.' : 'Elige un nombre para verlo, o suelta aquí tus imágenes.');
+      ? (touch ? 'Desliza para recorrer la espiral. Toca una imagen para verla en grande.'
+        : 'Recorre la espiral con la rueda, arrastrando o con las flechas. Elige una imagen para verla en grande, o suelta aquí las tuyas.')
+      : (touch ? 'Toca un nombre para ver la imagen.' : 'Elige un nombre para ver la imagen, o suelta aquí las tuyas.');
     if (v === 'spiral') layout();
   }
   viewBtns.forEach((b) => b.addEventListener('click', () => {
@@ -523,8 +611,8 @@
     if (refocus && i >= 0) focusItem(i);
   }
 
-  function emitPlan(it) {
-    document.dispatchEvent(new CustomEvent('stark:plan', { detail: { id: it.id, name: it.name, image: it.image } }));
+  function emitPlan(it, silent = false) {
+    document.dispatchEvent(new CustomEvent('stark:plan', { detail: { id: it.id, name: it.name, image: it.image, silent } }));
   }
 
   function updateRail() {
@@ -535,16 +623,20 @@
     railName.textContent = it.name;
   }
 
+  function setActive(id) {
+    activeId = id;
+    remember(ACTIVE_KEY, id);
+    updateRail();
+  }
+
   dProject.addEventListener('click', () => {
     const it = detailItem;
     if (!it || it.kind === '3d') return;
-    activeId = it.id;
-    updateRail();
+    setActive(it.id);
     render();
     closeDetail(false);
-    dlg.close();
-    btnOpen.focus();
-    emitPlan(it);   // app.js lo anuncia; la galería ya está cerrada, así que el aviso se oye
+    dlg.close();      // el foco vuelve al botón que abrió la ventana
+    emitPlan(it);     // app.js lo anuncia; la ventana ya está cerrada, así que el aviso se oye
   });
   dBack.addEventListener('click', () => closeDetail());
   dRemove.addEventListener('click', () => {
@@ -553,66 +645,120 @@
     const i = items.indexOf(it);
     items.splice(i, 1);
     URL.revokeObjectURL(it.thumb);
-    let text = `Quitaste «${it.name}» de la galería.`;
+    if (persist) store('readwrite', (s) => s.delete(it.id)).catch(() => {});
+    let text = `Quitaste «${it.name}» de tus imágenes.`;
     if (activeId === it.id) {
-      activeId = 'ejemplo';
-      updateRail();
+      setActive('ejemplo');
       emitPlan(byId('ejemplo'));
       text += ' En el plano vuelve el plano de ejemplo.';
     }
     detailItem = null;
     closeDetail(false);
     render();
+    updateCount();
     say(text);
     focusItem(Math.min(i, items.length - 1));
   });
 
-  // ---------- Abrir, cerrar, cargar ----------
+  // ---------- Abrir, cerrar ----------
   function say(text) { msgEl.textContent = text; }
 
-  btnOpen.addEventListener('click', () => {
+  let opener = btnOpen;
+
+  function openGallery(from, focusIndex) {
     if (!ready) return;
+    opener = from || btnOpen;
     render();
-    say('');
     closeDetail(false);
     setView(view);
-    dlg.showModal();
-    const i = activeIndexFor();
+    const fresh = !dlg.open;
+    if (fresh) {
+      if (focusIndex == null && !uploads().length && !msgEl.textContent) say('Todavía no agregas imágenes. Usa «Agregar imágenes» o suéltalas aquí; mientras, están los planos incluidos.');
+      dlg.showModal();
+    }
+    const i = focusIndex ?? activeIndexFor();
     target = i;
-    // La única entrada animada: las tarjetas llegan girando hasta la que está en el plano.
-    pos = reduce.matches ? i : i - 2.5;
+    // La única entrada animada: las tarjetas llegan girando hasta la elegida.
+    if (fresh) pos = reduce.matches ? i : i - 2.5;
     layout();
     if (!raf) raf = requestAnimationFrame(tick);
     focusItem(i);
-  });
+  }
+
+  btnOpen.addEventListener('click', () => { say(''); openGallery(btnOpen); });
+  btnChange?.addEventListener('click', () => { say(''); openGallery(btnChange); });
 
   $('g-close').addEventListener('click', () => dlg.close());
   dlg.addEventListener('cancel', (e) => {
     if (!detail.hidden) { e.preventDefault(); closeDetail(); }   // Escape primero cierra el detalle
   });
-  dlg.addEventListener('close', () => { closeDetail(false); peek.hidden = true; btnOpen.focus(); });
+  dlg.addEventListener('close', () => {
+    closeDetail(false);
+    peek.hidden = true;
+    (opener && opener.isConnected ? opener : btnOpen).focus();
+  });
 
-  $('g-upload').addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('change', () => { addFiles(fileInput.files); fileInput.value = ''; });
+  // Agregar: desde la barra de la escena, desde la ventana o soltando archivos en cualquier parte.
+  let addFrom = null;
+  function pickFiles(from) {
+    if (!ready) return;
+    addFrom = from || null;
+    fileInput.click();
+  }
+  async function addAndShow(files, from) {
+    const wasOpen = dlg.open;
+    if (wasOpen) closeDetail(false);
+    const n = await addFiles(files);
+    if (wasOpen) { render(); if (n) focusItem(0); }
+    else openGallery(from || btnAdd || btnOpen, n ? 0 : undefined);
+  }
+
+  btnAdd?.addEventListener('click', () => pickFiles(btnAdd));
+  $('g-upload').addEventListener('click', () => pickFiles(null));
+  fileInput.addEventListener('change', () => {
+    const files = [...fileInput.files];
+    fileInput.value = '';
+    if (files.length) addAndShow(files, addFrom);
+  });
+
+  const veil = el('div', 'drop-veil', 'Suelta tus imágenes para agregarlas');
+  veil.setAttribute('aria-hidden', 'true');
+  veil.hidden = true;
+  document.body.append(veil);
 
   const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-  dlg.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); dlg.classList.add('is-drop'); });
-  dlg.addEventListener('dragleave', (e) => { if (!dlg.contains(e.relatedTarget)) dlg.classList.remove('is-drop'); });
-  dlg.addEventListener('drop', (e) => {
+  let dragDepth = 0;
+  const showDrop = (on) => {
+    if (dlg.open) { dlg.classList.toggle('is-drop', on); veil.hidden = true; }
+    else { veil.hidden = !on; dlg.classList.remove('is-drop'); }
+  };
+  window.addEventListener('dragenter', (e) => { if (!hasFiles(e) || !ready) return; dragDepth += 1; showDrop(true); });
+  window.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) showDrop(false); });
+  // Sin esto el navegador abriría la imagen soltada en lugar de la página.
+  window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('drop', (e) => {
     if (!hasFiles(e)) return;
     e.preventDefault();
-    dlg.classList.remove('is-drop');
-    closeDetail(false);
-    addFiles(e.dataTransfer.files);
+    dragDepth = 0;
+    showDrop(false);
+    if (ready) addAndShow(e.dataTransfer.files, btnAdd);
   });
 
   window.addEventListener('resize', () => { if (dlg.open && view === 'spiral') layout(); });
 
-  // Los planos de ejemplo usan Archivo: se dibujan cuando la tipografía ya cargó.
+  // ---------- Arranque ----------
+  // Los planos de ejemplo usan la tipografía de la página: se dibujan cuando ya cargó.
   const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-  fontsReady.then(() => {
+  Promise.all([fontsReady, loadSaved()]).then(([, saved]) => {
     buildExamples();
+    items.unshift(...saved);
     ready = true;
+    const last = recall(ACTIVE_KEY);
+    const it = last && byId(last);
+    if (it && it.kind !== '3d') activeId = it.id;
     updateRail();
+    updateCount();
+    // Lo que estaba en el plano la última vez vuelve sin anunciarse.
+    if (activeId !== 'ejemplo') emitPlan(byId(activeId), true);
   });
 })();

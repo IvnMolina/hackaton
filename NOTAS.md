@@ -8,15 +8,14 @@ decidió y por qué, qué falta probar y qué sigue. Cómo correr la app está e
 
 ## Dónde quedamos
 
-- El proyecto real está en la rama **`app-mesa`**, solo en esta computadora: **no está
-  subido a GitHub**. El repo es público y falta revisar en las bases si eso está permitido.
+- La rama de integración es **`app-mesa`** en GitHub. El repositorio es público y
+  falta revisar en las bases si eso está permitido.
 - Funciona de punta a punta con manos simuladas y con una cámara simulada (ver
   «Pruebas automáticas»).
 - **No se ha probado con una webcam real, con manos reales ni con el proyector.** Es lo
   primero que hay que hacer.
-- `preview/` (la vista previa animada, también guardada como artefacto de Deska) **no está
-  en el commit**: otro chat la estaba rediseñando. Es una maqueta para explicar la idea; la
-  app de verdad es la de la raíz.
+- `interfaz/` contiene la maqueta animada con sus propios gestos simulados. La aplicación
+  de la mesa se abre desde `aplicacion/operador.html` y sus pruebas están en `pruebas/`.
 
 ## Decisiones tomadas
 
@@ -25,14 +24,15 @@ decidió y por qué, qué falta probar y qué sigue. Cómo correr la app está e
 - Concepto: interfaz al estilo Tony Stark **proyectada sobre una mesa**, vista desde
   arriba por una webcam que detecta las manos. Sin PLC ni usos industriales.
 - JavaScript en el navegador, para los 4 del equipo. **Sin npm**: HTML y módulos, con las
-  librerías guardadas en `vendor/`.
+  librerías guardadas en `aplicacion/vendor/`.
 - Agarrar = pellizco (índice y pulgar). **Soltar = separar los dedos** más allá de un
   umbral, más abierto que el de agarre para que no parpadee.
 - Girar: solo mientras el objeto está agarrado. Cambiar de tamaño: solo con las dos manos
   pellizcando el mismo objeto. Los objetos se mueven sobre el plano de la mesa.
 - Criterio mínimo de éxito: **retícula proyectada bajo cada mano** + **esqueleto de la
   mano sobre la imagen de la cámara en la laptop** + agarrar y soltar.
-- La rotación la define el proyecto real (`src/`), no `preview/`.
+- La aplicación implementa su rotación en `aplicacion/src/`. La maqueta tiene un
+  giro simulado independiente.
 - Entregables: demo en vivo, video grabado, código en el repo y presentación.
 
 ### Técnicas (las propuse yo; revisar si algo no convence)
@@ -90,7 +90,7 @@ decidió y por qué, qué falta probar y qué sigue. Cómo correr la app está e
 
 1. **Webcam USB y manos reales** (sin proyector, con «Sin proyector (espejo)»):
    - junta y separa los dedos y mira la barra de cada mano en el operador;
-   - ajusta `pinch.grab` y `pinch.release` en `src/config.js` con lo que veas;
+   - ajusta `pinch.grab` y `pinch.release` en `aplicacion/src/config.js` con lo que veas;
    - revisa si tiembla (sube o baja `smoothing`).
 2. **En la laptop de la demo:** mira «Detección» y «Por cuadro» en el operador. Con menos de
    ~20 cuadros por segundo, hay que bajar la resolución de la cámara (`camera` en
@@ -126,7 +126,7 @@ Ideas para después, **sin hacer y sin verificar**:
   `objects.js` → `scene.js` y `overlay.js`. Lo une `mesa.js`. Cada archivo explica arriba qué
   recibe y qué entrega.
 - Unidades de mesa: 1 = ancho de la imagen proyectada; y crece hacia la persona.
-- Todos los números ajustables están en `src/config.js`.
+- Todos los números ajustables están en `aplicacion/src/config.js`.
 - En la consola de la ventana de la mesa, `window.__stark` da acceso al estado.
   `__stark.step(t)` avanza un cuadro a mano: sirve cuando la pestaña está en segundo plano
   y el navegador pausa la animación.
@@ -139,13 +139,14 @@ Con `python servidor.py` corriendo, desde la carpeta del repo:
 powershell -ExecutionPolicy Bypass -File pruebas\correr.ps1
 ```
 
-Abre Edge sin interfaz y corre tres pruebas; las capturas quedan en `pruebas\capturas`:
+Abre Edge sin interfaz y corre las pruebas; las capturas quedan en `pruebas\capturas`:
 
 | Prueba | Qué comprueba |
 | --- | --- |
 | `calibracion` | Las cuentas de la calibración con una cámara girada, en espejo y con ruido |
 | `mesa-simulada` | Agarrar, mover, girar, soltar, zoom con dos manos, que el operador reciba el estado y que MediaPipe cargue |
 | `camara-simulada` | Arranque con cámara, calibración automática y a mano desde el operador, y el aviso de dos mesas |
+| `imagenes` | Cargar imágenes desde el operador, proyectarlas en la mesa y conservarlas al recargar |
 
 La «cámara» de las pruebas es un canvas que ve la proyección. No sustituye la prueba con la
 webcam real.

@@ -29,15 +29,32 @@ try {
   Write-Host $_.Exception.Message
   exit 1
 }
-Write-Host "STARK listo en http://localhost:$Puerto/operador.html"
+Write-Host "STARK listo en http://localhost:$Puerto/aplicacion/operador.html"
 Write-Host "Para apagarlo, cierra esta ventana."
+
+$rutasAnteriores = @{
+  "/" = "/aplicacion/operador.html"
+  "/operador.html" = "/aplicacion/operador.html"
+  "/index.html" = "/aplicacion/index.html"
+  "/preview" = "/interfaz/"
+  "/preview/" = "/interfaz/"
+  "/preview/index.html" = "/interfaz/"
+  "/interfaz" = "/interfaz/"
+  "/aplicacion" = "/aplicacion/"
+}
 
 while ($listener.IsListening) {
   $ctx = $listener.GetContext()
   $res = $ctx.Response
   try {
-    $ruta = [Uri]::UnescapeDataString($ctx.Request.Url.AbsolutePath).TrimStart('/')
-    if ($ruta -eq '') { $ruta = 'operador.html' }
+    $url = $ctx.Request.Url
+    $ruta = [Uri]::UnescapeDataString($url.AbsolutePath)
+    if ($rutasAnteriores.ContainsKey($ruta)) {
+      $res.Redirect($rutasAnteriores[$ruta] + $url.Query)
+      continue
+    }
+    if ($ruta -in "/interfaz/", "/aplicacion/") { $ruta += "index.html" }
+    $ruta = $ruta.TrimStart('/')
     $archivo = [IO.Path]::GetFullPath((Join-Path $raiz $ruta))
     # Solo archivos dentro de la carpeta del repo.
     if (-not $archivo.StartsWith($raiz, [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $archivo -PathType Leaf)) {

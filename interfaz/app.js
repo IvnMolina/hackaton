@@ -422,7 +422,7 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(tl.x, tl.y, PROJ.w * ppm, PROJ.h * ppm);
       ctx.restore();
-      ctx.font = '500 12px "Archivo", system-ui, sans-serif';
+      ctx.font = '500 12px "Bricolage Grotesque", system-ui, sans-serif';
       ctx.fillStyle = 'rgba(189,182,169,0.85)';
       ctx.textAlign = 'left';
       ctx.fillText('Área proyectada: 1.40 × 0.88 m', tl.x, tl.y - 10);
@@ -453,7 +453,7 @@
     ctx.strokeStyle = 'rgba(243,237,226,0.35)';
     ctx.strokeRect(pj.x, pj.y, 0.36 * ppm, 0.1 * ppm);
     ctx.restore();
-    ctx.font = '500 12px "Archivo", system-ui, sans-serif';
+    ctx.font = '500 12px "Bricolage Grotesque", system-ui, sans-serif';
     ctx.fillStyle = 'rgba(189,182,169,0.9)';
     ctx.textAlign = 'left';
     const lx = pj.x + 0.36 * ppm + 10, ly = pj.y + 0.05 * ppm + 4;
@@ -516,7 +516,7 @@
     }
     ctx.stroke();
     const p = toScreen([PROJ.w / 2 - 0.07, PROJ.h / 2 - 0.05]);
-    ctx.font = '800 15px "Archivo", sans-serif';
+    ctx.font = '800 15px "Bricolage Grotesque", sans-serif';
     ctx.textAlign = 'right';
     ctx.fillStyle = rgba(HOLO, 0.4 * alpha);
     ctx.fillText('STARK', p.x, p.y);
@@ -600,7 +600,7 @@
     ctx.drawImage(img, (-iw * s) / 2, (-ih * s) / 2, iw * s, ih * s);
     if (W < 120) return;   // en escenas chicas el rótulo no cabe
     const size = Math.round(clamp(H * 0.075, 10, 16));
-    ctx.font = `600 ${size}px "Archivo", system-ui, sans-serif`;
+    ctx.font = `600 ${size}px "Bricolage Grotesque", system-ui, sans-serif`;
     let name = plan.name;
     while (name.length > 4 && ctx.measureText(name).width > W - 28) name = `${name.slice(0, -2).trimEnd()}…`;
     const tw = ctx.measureText(name).width;
@@ -646,11 +646,11 @@
     ctx.stroke();
     ctx.fillStyle = rgba(col, 0.85);
     ctx.textAlign = 'center';
-    ctx.font = `500 ${dimSize}px "Archivo", system-ui, sans-serif`;
+    ctx.font = `500 ${dimSize}px "Bricolage Grotesque", system-ui, sans-serif`;
     const roomy = W >= 120;   // en escenas chicas los rótulos no caben dentro del plano: se omiten
     if (roomy) ctx.fillText('120 mm', 0, cy + tick + dimSize);
     ctx.textAlign = 'left';
-    ctx.font = `600 ${Math.round(clamp(H * 0.085, 10, 20))}px "Archivo", system-ui, sans-serif`;
+    ctx.font = `600 ${Math.round(clamp(H * 0.085, 10, 20))}px "Bricolage Grotesque", system-ui, sans-serif`;
     if (roomy) ctx.fillText('Plano de ejemplo', -W / 2 + 8, -H / 2 + clamp(H * 0.11, 12, 24));
   }
 
@@ -718,7 +718,7 @@
       ctx.strokeStyle = rgba(AMBER, 0.8);
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.font = '600 15px "Archivo", system-ui, sans-serif';
+      ctx.font = '600 15px "Bricolage Grotesque", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = `rgb(${AMBER})`;
       ctx.fillText(`×${o.scale.toFixed(2)}`, (a.x + b.x) / 2, (a.y + b.y) / 2 - 12);
@@ -790,7 +790,7 @@
         ctx.strokeStyle = hot ? `rgb(${AMBER})` : rgba(HOLO, 1);
         ctx.beginPath(); ctx.arc(S[i].x, S[i].y, TIPS.includes(i) ? 3 : 2.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
-      ctx.font = '500 12px "Archivo", system-ui, sans-serif';
+      ctx.font = '500 12px "Bricolage Grotesque", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(243,237,226,0.85)';
       const w = toScreen([h.smooth[0][0], h.smooth[0][1] + 0.07]);
@@ -845,7 +845,8 @@
   document.addEventListener('stark:plan', (e) => {
     plan.name = e.detail.name;
     plan.image = e.detail.image || null;
-    announce(`En el plano: ${plan.name}.`);
+    // «silent»: al abrir la página se restaura lo que había; eso no se anuncia.
+    if (!e.detail.silent) announce(`En el plano: ${plan.name}.`);
   });
 
   const gestureItems = Object.fromEntries([...document.querySelectorAll('[data-gesture]')].map((el) => [el.dataset.gesture, el]));

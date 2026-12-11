@@ -5,7 +5,7 @@
 
 cd "$(dirname "$0")" || exit 1
 PUERTO="${1:-8000}"
-URL="http://localhost:$PUERTO/operador.html"
+URL="http://localhost:$PUERTO/aplicacion/operador.html"
 
 if command -v python3 >/dev/null 2>&1; then
   PY=python3

@@ -4,7 +4,7 @@
 
 import { newPage, sleep, check, finish } from './cdp.mjs';
 
-const page = await newPage('/index.html');
+const page = await newPage('/aplicacion/index.html');
 await sleep(1500);
 
 const r = await page.evaluate(`(async () => {

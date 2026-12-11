@@ -8,7 +8,7 @@ Uso:
     python servidor.py          (puerto 8000)
     python servidor.py 8080     (otro puerto)
 
-Después abre http://localhost:8000/operador.html en Chrome o Edge.
+Después abre http://localhost:8000/aplicacion/operador.html en Chrome o Edge.
 Usa siempre "localhost": la calibración y el permiso de la cámara se guardan
 por dirección, y 127.0.0.1 cuenta como otra.
 """
@@ -20,6 +20,7 @@ import socket
 import sys
 import threading
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
 
@@ -36,6 +37,24 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         ".task": "application/octet-stream",
         ".svg": "image/svg+xml",
     }
+
+    def send_head(self):
+        url = urlsplit(self.path)
+        destination = {
+            "/": "/aplicacion/operador.html",
+            "/operador.html": "/aplicacion/operador.html",
+            "/index.html": "/aplicacion/index.html",
+            "/preview": "/interfaz/",
+            "/preview/": "/interfaz/",
+            "/preview/index.html": "/interfaz/",
+        }.get(url.path)
+        if destination:
+            self.send_response(302)
+            self.send_header("Location", destination + (f"?{url.query}" if url.query else ""))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
+        return super().send_head()
 
     def end_headers(self):
         # Sin caché: así cada cambio en el código se ve al recargar.
@@ -72,7 +91,7 @@ def main():
 
     for server in servers[1:]:
         threading.Thread(target=server.serve_forever, daemon=True).start()
-    print(f"STARK listo en http://localhost:{port}/operador.html  (Ctrl+C para cerrar)")
+    print(f"STARK listo en http://localhost:{port}/aplicacion/operador.html  (Ctrl+C para cerrar)")
     try:
         servers[0].serve_forever()
     except KeyboardInterrupt:

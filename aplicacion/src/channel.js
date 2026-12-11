@@ -10,7 +10,10 @@
 // Mensajes del operador a la mesa:
 //   hello        el operador sigue abierto (cada segundo)
 //   command      una orden: { name: 'calibrate' | 'calibrate-manual' | 'manual-point'
-//                | 'mirror' | 'clear-calibration' | 'reset' | 'camera' | 'debug' | 'cancel' }
+//                | 'mirror' | 'clear-calibration' | 'reset' | 'camera' | 'debug' | 'cancel'
+//                | 'plan' }
+//                'plan' lleva { image: { id, name, blob } } para mostrarla en el plano,
+//                o { image: null } para volver al plano de ejemplo.
 
 const NAME = 'stark';
 
