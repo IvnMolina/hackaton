@@ -6,8 +6,9 @@ persona que coordina asigna el área al abrir la tarea.
 | Área | Carpeta de escritura |
 | --- | --- |
 | Interfaz de demostración | `interfaz/` |
-| Aplicación del operador y el proyector | `aplicacion/`, salvo `aplicacion/carga-imagenes/` |
+| Aplicación del operador y el proyector | `aplicacion/`, salvo `aplicacion/carga-imagenes/` y `aplicacion/camara-mediapipe/` |
 | Carga de imágenes del proyector | `aplicacion/carga-imagenes/` |
+| Cámara real y MediaPipe | `aplicacion/camara-mediapipe/` |
 | Pruebas automáticas, incluida la rotación | `pruebas/` |
 
 Puedes leer y ejecutar código de las otras áreas para entender cómo se conectan.
@@ -25,6 +26,12 @@ rama y la integración en `app-mesa` se hace por revisión.
 El agente de carga de imágenes mantiene la galería del operador y el
 procesamiento y almacenamiento de archivos. La integración con la mesa se
 coordina con Aplicación y la prueba `pruebas/imagenes.mjs` con Pruebas.
+
+El agente de Cámara y MediaPipe mantiene la apertura y el cierre de la webcam,
+la detección de manos y los errores de cámara. Coordina con Aplicación los
+cambios en el selector de cámara, la configuración compartida, la calibración
+o el consumo de los puntos de la mano. Coordina las pruebas automatizadas con
+Pruebas.
 
 Si ejecutas la aplicación en paralelo con otro agente, elige un puerto local
 libre con `python servidor.py <puerto>`. Configura `STARK_URL` con esa URL y

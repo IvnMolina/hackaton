@@ -8,7 +8,7 @@
 
 import { CONFIG } from './config.js';
 import { openChannel } from './channel.js';
-import { createHandDetector, openCamera, closeCamera, runDetection, cameraErrorMessage } from './vision.js';
+import { createHandDetector, openCamera, closeCamera, runDetection, cameraErrorMessage } from '../camara-mediapipe/vision.js';
 import { createMotion } from './motion.js';
 import { createGesture } from './gesture.js';
 import { createObjects } from './objects.js';

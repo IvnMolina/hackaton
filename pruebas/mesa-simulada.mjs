@@ -87,7 +87,7 @@ check('El operador recibe el estado de la mesa', /sostiene el cubo/.test(panel))
 
 await mesa.front();
 const mp = await mesa.evaluate(`(async () => {
-  const { createHandDetector } = await import('./src/vision.js');
+  const { createHandDetector } = await import('./camara-mediapipe/vision.js');
   const t0 = performance.now();
   const d = await createHandDetector();
   const loadMs = Math.round(performance.now() - t0);

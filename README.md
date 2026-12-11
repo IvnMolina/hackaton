@@ -13,6 +13,7 @@ modelo de manos están en `aplicacion/vendor/`.
 | --- | --- | --- |
 | Aplicación de la mesa | `aplicacion/` | Abre `http://localhost:8000/aplicacion/operador.html` |
 | Carga de imágenes del proyector | `aplicacion/carga-imagenes/` | Usa **Agregar imágenes** en el operador |
+| Cámara real y MediaPipe | `aplicacion/camara-mediapipe/` | Abre la mesa en modo cámara desde el operador |
 | Maqueta interactiva | `interfaz/` | Abre `http://localhost:8000/interfaz/` desde el repositorio |
 | Pruebas automáticas | `pruebas/` | Ejecuta `pruebas\correr.ps1` con el servidor local activo |
 
@@ -109,7 +110,7 @@ Cada cuadro de la cámara pasa por estos módulos, en orden:
 
 | Archivo | Qué hace | Entrega |
 | --- | --- | --- |
-| `aplicacion/src/vision.js` | Abre la webcam y corre MediaPipe Hand Landmarker | 21 puntos por mano, de 0 a 1 en la imagen de la cámara |
+| `aplicacion/camara-mediapipe/vision.js` | Abre la webcam y corre MediaPipe Hand Landmarker | 21 puntos por mano, de 0 a 1 en la imagen de la cámara |
 | `aplicacion/src/simulator.js` | Reemplaza a Vision con manos manejadas por el mouse | Lo mismo que Vision |
 | `aplicacion/src/calibration.js` | Homografía cámara → proyector a partir de 4 marcas | Una matriz de 3×3 guardada en el navegador |
 | `aplicacion/src/motion.js` | Sigue cada mano entre cuadros y suaviza sus puntos | Manos con número fijo, en unidades de mesa |
