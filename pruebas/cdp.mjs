@@ -2,7 +2,8 @@
 // depuración (CDP). Lo usan los demás archivos de esta carpeta; no se corre solo.
 // Requiere Node 22 o más nuevo (trae fetch y WebSocket).
 
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 export const PORT = Number(process.env.CDP_PORT ?? 9333);
 export const BASE = process.env.STARK_URL ?? 'http://localhost:8000';
@@ -66,6 +67,7 @@ export async function newPage(path, { width = 1280, height = 800, inject } = {})
     },
     async shot(file) {
       const r = await send('Page.captureScreenshot', { format: 'png' });
+      mkdirSync(dirname(file), { recursive: true });
       writeFileSync(file, Buffer.from(r.result.data, 'base64'));
     },
     // Trae la pestaña al frente: en segundo plano el navegador pausa la animación.
