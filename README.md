@@ -12,6 +12,7 @@ modelo de manos están en `aplicacion/vendor/`.
 | Parte | Archivos | Cómo abrirla |
 | --- | --- | --- |
 | Aplicación de la mesa | `aplicacion/` | Abre `http://localhost:8000/aplicacion/operador.html` |
+| Carga de imágenes del proyector | `aplicacion/carga-imagenes/` | Usa **Agregar imágenes** en el operador |
 | Maqueta interactiva | `interfaz/` | Abre `http://localhost:8000/interfaz/` desde el repositorio |
 | Pruebas automáticas | `pruebas/` | Ejecuta `pruebas\correr.ps1` con el servidor local activo |
 

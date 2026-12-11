@@ -22,7 +22,7 @@ const WAIT = `const wait = async (fn, ms = 5000) => {
 const prep = await newPage('/aplicacion/css/stark.css');
 await sleep(500);
 await prep.evaluate(`(async () => {
-  const m = await import('/aplicacion/src/imagenes.js');
+  const m = await import('/aplicacion/carga-imagenes/imagenes.js');
   for (const r of await m.listImages()) await m.deleteImage(r.id);
   m.setPlanId(null);
 })()`);
@@ -68,7 +68,7 @@ const added = await op.evaluate(`(async () => {
   const drop = new DataTransfer(); drop.items.add(svg); drop.items.add(pdf);
   window.dispatchEvent(new DragEvent('drop', { dataTransfer: drop, bubbles: true, cancelable: true }));
   await wait(() => items() === 3 && !/Preparando/.test(msg()));
-  const m = await import('/aplicacion/src/imagenes.js');
+  const m = await import('/aplicacion/carga-imagenes/imagenes.js');
   const saved = await m.listImages();
   return {
     msgInput,
@@ -178,7 +178,7 @@ const removed = await op.evaluate(`(async () => {
     li.querySelector('[data-act=remove]').click();
     await wait(() => ![...document.querySelectorAll('#images .image strong')].some((e) => e.textContent === name));
   }
-  const m = await import('/aplicacion/src/imagenes.js');
+  const m = await import('/aplicacion/carga-imagenes/imagenes.js');
   return { listed: document.querySelectorAll('#images .image').length, saved: (await m.listImages()).length, plan: m.planId() };
 })()`);
 check('Quitar las borra de la lista y del navegador', removed.listed === 0 && removed.saved === 0 && removed.plan === null, JSON.stringify(removed));

@@ -6,7 +6,8 @@ persona que coordina asigna el área al abrir la tarea.
 | Área | Carpeta de escritura |
 | --- | --- |
 | Interfaz de demostración | `interfaz/` |
-| Aplicación del operador y el proyector | `aplicacion/` |
+| Aplicación del operador y el proyector | `aplicacion/`, salvo `aplicacion/carga-imagenes/` |
+| Carga de imágenes del proyector | `aplicacion/carga-imagenes/` |
 | Pruebas automáticas, incluida la rotación | `pruebas/` |
 
 Puedes leer y ejecutar código de las otras áreas para entender cómo se conectan.
@@ -20,6 +21,10 @@ el resultado esperado al agente de esa área. Los cambios de infraestructura,
 documentación compartida e integración los hace quien coordina. Antes de enviar
 tu rama, revisa `git diff --name-only app-mesa...HEAD`. Cada agente publica su
 rama y la integración en `app-mesa` se hace por revisión.
+
+El agente de carga de imágenes mantiene la galería del operador y el
+procesamiento y almacenamiento de archivos. La integración con la mesa se
+coordina con Aplicación y la prueba `pruebas/imagenes.mjs` con Pruebas.
 
 Si ejecutas la aplicación en paralelo con otro agente, elige un puerto local
 libre con `python servidor.py <puerto>`. Configura `STARK_URL` con esa URL y

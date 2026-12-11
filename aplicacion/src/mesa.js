@@ -16,7 +16,7 @@ import { createScene } from './scene.js';
 import { createOverlay } from './overlay.js';
 import { createSimulator } from './simulator.js';
 import * as calib from './calibration.js';
-import * as imagenes from './imagenes.js';
+import * as imagenes from '../carga-imagenes/imagenes.js';
 
 const CAMERA_KEY = 'stark.camara';
 const simulated = new URLSearchParams(location.search).has('simulado');
