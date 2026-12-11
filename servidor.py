@@ -15,7 +15,10 @@ por dirección, y 127.0.0.1 cuenta como otra.
 
 import functools
 import http.server
+import os
+import socket
 import sys
+import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -40,16 +43,43 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
+class Server4(http.server.ThreadingHTTPServer):
+    # En Windows, reusar la dirección deja que dos servidores ocupen el mismo puerto a la
+    # vez; así se avisa claramente si el puerto ya está en uso.
+    allow_reuse_address = os.name != "nt"
+
+
+class Server6(Server4):
+    address_family = socket.AF_INET6
+
+
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     handler = functools.partial(Handler, directory=str(ROOT))
-    # Solo escucha en esta computadora, no en la red del lugar.
-    with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as httpd:
-        print(f"STARK listo en http://localhost:{port}/operador.html  (Ctrl+C para cerrar)")
+
+    # Solo escucha en esta computadora, no en la red del lugar. Se abren las dos
+    # direcciones locales porque el navegador puede traducir "localhost" a cualquiera:
+    # 127.0.0.1 (IPv4) o ::1 (IPv6).
+    servers = []
+    for server_class, host in ((Server4, "127.0.0.1"), (Server6, "::1")):
         try:
-            httpd.serve_forever()
-        except KeyboardInterrupt:
-            pass
+            servers.append(server_class((host, port), handler))
+        except OSError as error:
+            print(f"Aviso: no pude escuchar en {host} puerto {port} ({error.strerror or error}).")
+    if not servers:
+        print(f"No pude abrir el puerto {port}. ¿Ya hay otro servidor corriendo? Prueba con: python servidor.py 8080")
+        sys.exit(1)
+
+    for server in servers[1:]:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    print(f"STARK listo en http://localhost:{port}/operador.html  (Ctrl+C para cerrar)")
+    try:
+        servers[0].serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        for server in servers:
+            server.server_close()
 
 
 if __name__ == "__main__":
