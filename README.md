@@ -7,7 +7,24 @@ agarra, mueve, gira y cambia de tamaño lo proyectado con un pellizco.
 Todo corre en el navegador, sin instalar nada con npm y sin internet: las librerías y el
 modelo de manos están en `vendor/`.
 
-## Cómo correrlo
+## Correrlo en tu computadora (equipo)
+
+1. Descomprime `STARK.zip` donde quieras (o clona el repo en la rama `app-mesa`).
+2. Arranca el servidor:
+   - **Windows:** doble clic en `INICIAR-STARK.bat`. No hace falta instalar nada: si no
+     tienes Python, usa un servidor de PowerShell que ya trae Windows.
+   - **Mac:** la primera vez, clic derecho en `iniciar-stark.command` y luego **Abrir**
+     (no está firmado). Necesita Python 3.
+3. Se abre el navegador en la ventana del operador. Usa Chrome o Edge.
+4. Para probar sin cámara ni proyector, presiona **Probar sin cámara** arriba a la derecha.
+5. Para apagarlo, cierra la ventana negra del servidor.
+
+Si dice que el puerto está ocupado, cierra otras ventanas de STARK y vuelve a intentar.
+
+Para generar el `.zip` desde el repo: `powershell -ExecutionPolicy Bypass -File herramientas\empaquetar.ps1`
+(queda en `dist\STARK.zip` y solo incluye lo que tiene commit).
+
+## Cómo correrlo a mano
 
 Necesitas Python 3 y Chrome o Edge.
 

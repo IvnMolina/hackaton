@@ -30,6 +30,12 @@ const els = {
 };
 
 const simulated = new URLSearchParams(location.search).has('simulado');
+
+// Enlace para cambiar entre la cámara y las manos simuladas. Al cambiar hay que volver
+// a abrir la ventana de la mesa, porque cada modo arranca distinto.
+const modeLink = $('mode-link');
+modeLink.href = simulated ? 'operador.html' : 'operador.html?simulado';
+modeLink.textContent = simulated ? 'Usar la cámara' : 'Probar sin cámara';
 let state = null;
 let lastState = 0;
 let picture = null; // última imagen de la cámara (ImageBitmap)

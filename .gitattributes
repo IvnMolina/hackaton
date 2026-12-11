@@ -3,3 +3,8 @@
 vendor/** -text
 *.wasm binary
 *.task binary
+
+# Los lanzadores necesitan sus finales de línea: Windows (CRLF) y Mac/Linux (LF).
+*.bat text eol=crlf
+*.command text eol=lf
+*.ps1 text eol=crlf
