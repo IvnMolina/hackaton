@@ -50,21 +50,9 @@ export function createScene(canvas) {
       new THREE.MeshBasicMaterial({ color: HOLO, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
     );
     const lines = edges(box, 3);
-    const mark = orientationMark(o.size);
-    tilt.add(fill, lines, mark);
+    tilt.add(fill, lines);
     group.add(tilt);
-    return { group, tinted: [lines.material, mark.material] };
-  }
-
-  // Marca una esquina para que el giro del cubo se pueda leer desde arriba.
-  function orientationMark(size) {
-    const h = size / 2;
-    const triangle = new THREE.BufferGeometry();
-    triangle.setAttribute('position', new THREE.Float32BufferAttribute([h, h, h, 0, h, h, h, 0, h], 3));
-    return new THREE.Mesh(
-      triangle,
-      new THREE.MeshBasicMaterial({ color: HOLO, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
-    );
+    return { group, tinted: [lines.material] };
   }
 
   function makePanel(o) {

@@ -112,7 +112,8 @@ const added = await op.evaluate(`(async () => {
   const png = new File([await new Promise((r) => c.toBlob(r, 'image/png'))], 'foto pieza.png', { type: 'image/png' });
   const drop = new DataTransfer(); drop.items.add(new File(['ISO-10303-21;'], 'ensamble.step')); drop.items.add(png);
   window.dispatchEvent(new DragEvent('drop', { dataTransfer: drop, bubbles: true, cancelable: true }));
-  await wait(() => /STL u OBJ/.test(msg()) && document.querySelectorAll('#images .image').length === 1);
+  // El aviso de CAD y el guardado de imágenes terminan por rutas asíncronas distintas.
+  await wait(() => /STL u OBJ/.test(msg()) && [...document.querySelectorAll('#images .image strong')].some((e) => e.textContent === 'foto pieza'));
   const msgStep = msg();
 
   // Grande pero dentro del límite, para medir: nudo de 300,000 triángulos.
