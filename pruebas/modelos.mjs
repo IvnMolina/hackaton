@@ -1,7 +1,8 @@
 // Prueba de los modelos 3D: subirlos en el operador (STL de texto y binario, OBJ),
-// rechazar los que no sirven (dañado, demasiado pesado, STEP), proyectarlos como tercer
-// objeto, agarrarlo, moverlo, girarlo y agrandarlo con dos manos, que la mesa lo recuerde
-// al recargar, cambiarlo, quitarlo de la mesa y borrarlo. También mide un modelo pesado.
+// rechazar los que no sirven (dañado, demasiado pesado, STEP), proyectarlos como un objeto
+// más (después del cubo, el plano y el Mauser fijo), agarrarlo, moverlo, girarlo y
+// agrandarlo con dos manos, que la mesa lo recuerde al recargar, cambiarlo, quitarlo de
+// la mesa y borrarlo. También mide un modelo pesado.
 // Deja el navegador sin modelos, como estaba.
 // Guarda capturas en la carpeta que se le pase (por defecto, pruebas/capturas).
 
@@ -164,7 +165,7 @@ await clickOn('brida DN50', 'show');
 await mesa.front();
 const shown = await modelState('brida DN50');
 const litShown = await mesa.evaluate(`__m.light(0.5, 0.47)`);
-check('La mesa pone el modelo como tercer objeto', JSON.stringify(shown.ids) === '["cubo","plano","modelo"]', shown.ids.join(', '));
+check('La mesa pone el modelo después del cubo, el plano y el Mauser', JSON.stringify(shown.ids) === '["cubo","plano","mauser","modelo"]', shown.ids.join(', '));
 check('Aparece abajo al centro, cerca de la persona', near(shown.pose.x, 0.5, 1e-9) && near(shown.pose.y, 0.47, 1e-9));
 check('Se ve en la proyección (antes no había nada ahí)', darkBefore.lit === 0 && litShown.lit > 500, `${darkBefore.lit} → ${litShown.lit} pixeles`);
 check('Suelto se ve cian', litShown.b > litShown.r, `rgb ${litShown.r.toFixed(0)}, ${litShown.g.toFixed(0)}, ${litShown.b.toFixed(0)}`);
@@ -235,7 +236,7 @@ check('El nudo pesado (sin cantos) se ve gracias al brillo de contorno', cost.li
 await mesa.evaluate(`setTimeout(() => location.reload(), 50)`);
 await sleep(2500);
 const reloaded = await modelState('nudo pesado');
-check('Al recargar la mesa vuelve a poner el modelo', reloaded.model?.name === 'nudo pesado' && reloaded.ids.length === 3);
+check('Al recargar la mesa vuelve a poner el modelo', reloaded.model?.name === 'nudo pesado' && reloaded.ids.length === 4);
 
 await op.front();
 await sleep(1500);
@@ -250,7 +251,7 @@ const cheap = await mesa.evaluate(`(() => {
   const frame = () => { const t0 = performance.now(); for (let i = 0; i < 60; i++) { window.__stark.step(); g.drawImage(c, 0, 0); g.getImageData(0, 0, 1, 1); } return (performance.now() - t0) / 60; };
   frame(); return frame();
 })()`);
-check('Cambia a otro modelo (OBJ)', switched.model?.name === 'piramide' && switched.ids.length === 3);
+check('Cambia a otro modelo (OBJ)', switched.model?.name === 'piramide' && switched.ids.length === 4);
 console.log(`     Cuadro completo de la mesa: ${cost.heavy.toFixed(1)} ms con el nudo de 300,000 triángulos, ${cheap.toFixed(1)} ms con la pirámide`);
 check('Con 300,000 triángulos la mesa sigue a más de 30 cuadros por segundo', cost.heavy < 33, `${cost.heavy.toFixed(1)} ms por cuadro`);
 
@@ -264,7 +265,7 @@ const off = await mesa.evaluate(`(async () => {
   s.step();
   return { ids: s.objects.list.map((o) => o.id) };
 })()`);
-check('«Quitar de la mesa» deja solo el cubo y el plano', JSON.stringify(off.ids) === '["cubo","plano"]', off.ids.join(', '));
+check('«Quitar de la mesa» deja solo el cubo, el plano y el Mauser', JSON.stringify(off.ids) === '["cubo","plano","mauser"]', off.ids.join(', '));
 
 await op.front();
 const cleaned = await op.evaluate(`(async () => {
