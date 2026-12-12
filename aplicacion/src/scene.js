@@ -50,9 +50,21 @@ export function createScene(canvas) {
       new THREE.MeshBasicMaterial({ color: HOLO, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
     );
     const lines = edges(box, 3);
-    tilt.add(fill, lines);
+    const mark = orientationMark(o.size);
+    tilt.add(fill, lines, mark);
     group.add(tilt);
-    return { group, lines: [lines] };
+    return { group, tinted: [lines.material, mark.material] };
+  }
+
+  // Marca una esquina para que el giro del cubo se pueda leer desde arriba.
+  function orientationMark(size) {
+    const h = size / 2;
+    const triangle = new THREE.BufferGeometry();
+    triangle.setAttribute('position', new THREE.Float32BufferAttribute([h, h, h, 0, h, h, h, 0, h], 3));
+    return new THREE.Mesh(
+      triangle,
+      new THREE.MeshBasicMaterial({ color: HOLO, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, side: THREE.DoubleSide }),
+    );
   }
 
   function makePanel(o) {
@@ -68,7 +80,7 @@ export function createScene(canvas) {
     );
     const outline = edges(plane, 2.5);
     group.add(mesh, outline);
-    return { group, lines: [outline] };
+    return { group, tinted: [outline.material] };
   }
 
   // Modelo 3D: llega centrado y dentro de una esfera de radio 1 (ver carga-imagenes/modelos.js),
@@ -185,7 +197,7 @@ export function createScene(canvas) {
       view.group.rotation.z = -o.angle;
       view.group.scale.setScalar(o.scale);
       const color = o.holders.length ? AMBER : HOLO;
-      for (const line of view.lines) line.material.color.setHex(color);
+      for (const material of view.tinted) material.color.setHex(color);
     }
     renderer.render(scene, camera);
   }
