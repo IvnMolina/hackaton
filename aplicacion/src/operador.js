@@ -5,6 +5,7 @@
 
 import { openChannel } from './channel.js';
 import { createGallery } from '../carga-imagenes/galeria.js';
+import { createModelGallery } from '../carga-imagenes/galeria-modelos.js';
 
 const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
   [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
@@ -390,11 +391,15 @@ function drawCalibrationPoints(box) {
   }
 }
 
-const renderImages = createGallery({
-  send,
-  getPlan: () => state?.plan,
-  mesaConnected: () => Boolean(state) && performance.now() - lastState < 1500,
-});
+// Imágenes para el plano y modelos 3D: dos secciones del panel. Los archivos que se
+// arrastran a la ventana entran por la de imágenes, que pasa los modelos a la otra.
+const mesaConnected = () => Boolean(state) && performance.now() - lastState < 1500;
+const models = createModelGallery({ send, getModel: () => state?.model, mesaConnected });
+const renderPlanImages = createGallery({ send, getPlan: () => state?.plan, mesaConnected, onModelFiles: (files) => models.addFiles(files) });
+const renderImages = () => {
+  renderPlanImages();
+  models.render();
+};
 
 requestAnimationFrame(drawCamera);
 renderCalibration();
