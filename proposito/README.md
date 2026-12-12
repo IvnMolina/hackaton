@@ -9,7 +9,7 @@ domótica**: gente que pasa del código al modelo y del modelo a la casa, y que 
 revisar su trabajo sobre una mesa, con las manos y en grupo, en lugar de amontonarse
 frente a una laptop.
 
-![Una mano agarra el modelo de un Mauser 98K junto al cubo y un plano técnico](../documentacion/imagenes/mesa-agarrar.png)
+![Una mano agarra un modelo 3D del Mauser 98K; arriba, el Mauser fijo de la mesa, el cubo y un plano técnico](../documentacion/imagenes/mesa-agarrar.png)
 
 ## El problema
 
@@ -51,7 +51,8 @@ solo en el navegador de la laptop.
 - El modelo se ve sin colores ni materiales, como holograma.
 - No está a escala: el STL no guarda unidades, así que el modelo aparece con un tamaño
   fijo que luego ajustas con las dos manos.
-- Hay un modelo cargado a la vez, y gira sobre la mesa con una inclinación fija.
+- Desde el operador se carga un modelo a la vez, y gira sobre la mesa con una inclinación
+  fija.
 
 ### Quienes hacen proyectos de domótica
 
@@ -97,6 +98,7 @@ STARK es una base abierta para crear interfaces de gestos sobre cualquier superf
 **Cómo se extiende:**
 
 - **Un objeto nuevo:** agrégalo a la lista inicial de `objects.js` y dibújalo en `scene.js`.
+  Así se agregó el Mauser fijo: `mauser.js` lee su archivo y lo acuesta de perfil.
 - **Un gesto nuevo:** créalo en `gesture.js` con los 21 puntos que ya llegan suavizados.
 - **Otra ventana o programa que escuche:** la mesa publica su estado por
   `BroadcastChannel` (ver `channel.js`). Así funciona la ventana del operador.
@@ -181,7 +183,7 @@ de dos días: del jueves 10 por la tarde a la entrega del sábado 12 a mediodía
 | Viernes 11, mañana | Pruebas del giro en los dos sentidos |
 | Viernes 11, tarde | Reorganización por áreas: interfaz, aplicación, carga de imágenes, cámara y pruebas |
 | Viernes 11, noche | Carga de modelos 3D STL y OBJ |
-| Sábado 12, mañana | Integración de los modelos 3D y documentación |
+| Sábado 12, mañana | Integración de los modelos 3D, el Mauser 98K como objeto fijo de la mesa y documentación |
 
 - **Por áreas.** Cada área escribe solo en su carpeta (ver [AGENTS.md](../AGENTS.md)):
   la interfaz de demostración, la aplicación de la mesa, la carga de imágenes y modelos,

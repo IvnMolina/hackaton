@@ -16,6 +16,9 @@ para quién es está en [Para qué sirve STARK](../proposito/README.md).
 | [`mauser-98k.stl`](ejemplos/mauser-98k.stl) | El mismo modelo en STL binario, en milímetros y con el eje z hacia arriba, como lo exporta un programa de CAD | Igual que el OBJ |
 | [`plano-mauser-98k.png`](ejemplos/plano-mauser-98k.png) | Plano técnico del rifle (vista lateral y superior, cotas en mm), de 1600 × 1000 px | Operador → **Imágenes en el plano** → **Agregar imágenes** |
 
+La mesa ya trae el Mauser como objeto fijo. Estos archivos sirven para probar cómo se
+carga un modelo o una imagen propios.
+
 Para bajar un archivo desde GitHub, ábrelo y presiona **Download raw file** (el ícono de
 descarga, arriba a la derecha).
 
@@ -41,8 +44,9 @@ sobre la mesa solo se ven las líneas.
    la pantalla del proyector. Después presiona **Empezar en pantalla completa** o
    **Empezar en esta ventana**.
 
-La mesa arranca con dos objetos: **el cubo** y **el plano**, que muestra un plano de
-ejemplo hasta que le pongas una imagen.
+La mesa arranca con tres objetos: **el cubo**, **el plano**, que muestra un plano de
+ejemplo hasta que le pongas una imagen, y **el Mauser 98K**, acostado de perfil al fondo
+de la mesa.
 
 ## 2. Cargar los ejemplos en el operador
 
@@ -52,16 +56,18 @@ ejemplo hasta que le pongas una imagen.
   presiona **Proyectar**. El plano de la mesa muestra la imagen y toma su proporción.
   **Volver al plano de ejemplo** quita la imagen.
 - **Modelo 3D:** presiona **Agregar modelos 3D**, elige `mauser-98k.obj` (o el `.stl`) y
-  presiona **Proyectar**. El rifle aparece como tercer objeto, abajo al centro de la mesa.
+  presiona **Proyectar**. El modelo que cargas aparece como un objeto más, abajo al centro
+  de la mesa.
   **Quitar de la mesa** lo quita.
 - También puedes arrastrar los archivos a la ventana del operador.
 - Los archivos se guardan solo en ese navegador. Si recargas la mesa, vuelve a poner la
   imagen y el modelo que tenía.
 
-![La mesa con el cubo, el plano con la imagen de ejemplo y el Mauser cargado](imagenes/mesa-ejemplos.png)
+![La mesa con el Mauser fijo, el cubo, el plano con la imagen de ejemplo y el Mauser cargado desde el operador](imagenes/mesa-ejemplos.png)
 
-*La mesa con el cubo, el plano con la imagen de ejemplo y el Mauser cargado. Abajo a la
-izquierda está la retícula de la mano.*
+*Arriba, el Mauser fijo de la mesa. En medio, el cubo y el plano con la imagen de ejemplo.
+Abajo al centro, el Mauser que se cargó desde el operador. Abajo a la izquierda, la
+retícula de la mano.*
 
 ## 3. Manipular los objetos en la ventana de la mesa
 
@@ -79,7 +85,7 @@ y agarra cuando toca el aro punteado. Un objeto suelto se ve **cian** y uno agar
 
 ![Mano 1 agarra el Mauser, lo mueve y lo gira](imagenes/mesa-agarrar.png)
 
-*Con una mano: el Mauser agarrado (ámbar), movido y girado.*
+*Con una mano: el Mauser cargado desde el operador, agarrado (ámbar), movido y girado.*
 
 ![Dos manos agrandan el plano](imagenes/mesa-dos-manos.png)
 

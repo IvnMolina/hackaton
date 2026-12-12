@@ -126,6 +126,7 @@ Cada cuadro de la cámara pasa por estos módulos, en orden:
 | `aplicacion/src/gesture.js` | Decide si cada mano pellizca, dónde y con qué ángulo | Pellizco, punto, centro de la palma, ángulo |
 | `aplicacion/src/objects.js` | Reglas para agarrar, mover, girar y escalar | Posición, giro y tamaño de cada objeto |
 | `aplicacion/src/scene.js` | Dibuja los objetos con Three.js | Imagen para el proyector |
+| `aplicacion/src/mauser.js` | Lee el modelo del Mauser 98K (`aplicacion/modelos/`) y lo acuesta de perfil | Triángulos y aristas para la escena |
 | `aplicacion/src/overlay.js` | Retículas, pulsos, marcas de calibración y mensajes | Capa 2D encima de la escena |
 | `aplicacion/src/mesa.js` | Une todo en la ventana del proyector | |
 | `aplicacion/src/operador.js` | Ventana de la laptop: cámara con esqueleto, estado, botones | |
