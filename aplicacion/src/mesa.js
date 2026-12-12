@@ -15,6 +15,7 @@ import { createObjects } from './objects.js';
 import { createScene } from './scene.js';
 import { createOverlay } from './overlay.js';
 import { createSimulator } from './simulator.js';
+import { loadMauser } from './mauser.js';
 import * as calib from './calibration.js';
 import * as imagenes from '../carga-imagenes/imagenes.js';
 import * as modelos from '../carga-imagenes/modelos.js';
@@ -291,7 +292,18 @@ async function showOnPlan(image, { quiet = false } = {}) {
   else imagenes.setPlanId(null); // la quitaron desde otra ventana
 })();
 
-// ---------- Modelo 3D ----------
+// ---------- Mauser 98K ----------
+// Objeto fijo de la mesa, como el cubo y el plano. Se lee del archivo al abrir la ventana
+// (son ~5,000 triángulos: tarda menos que arrancar la cámara).
+
+loadMauser()
+  .then((data) => scene3d.setModel('mauser', data))
+  .catch((error) => {
+    console.error(error);
+    notify(`No pude cargar el Mauser 98K: ${error.message ?? error}`);
+  });
+
+// ---------- Modelo 3D del operador ----------
 // El operador manda el modelo ya procesado (ver carga-imagenes/modelos.js): la mesa solo
 // lo pasa a la tarjeta gráfica, así que no se frena mientras sigue las manos. Si esta
 // ventana se recarga, vuelve a poner el que estaba.
@@ -302,7 +314,7 @@ function showModel(model, { quiet = false } = {}) {
   modelToken++;
   if (!model) {
     const had = app.model;
-    scene3d.setModel(null);
+    scene3d.setModel('modelo', null);
     objects.setModel(false);
     app.model = null;
     if (!quiet && had) log(`Se quitó el modelo «${had.name}» de la mesa`);
@@ -311,7 +323,7 @@ function showModel(model, { quiet = false } = {}) {
   if (!(model.positions instanceof ArrayBuffer) || !(model.edges instanceof ArrayBuffer) || model.positions.byteLength % 36) {
     return notify(`No pude mostrar el modelo «${model.name}»`);
   }
-  scene3d.setModel({ positions: model.positions, edges: model.edges });
+  scene3d.setModel('modelo', { positions: model.positions, edges: model.edges });
   objects.setModel(true);
   app.model = { id: model.id, name: model.name, triangles: model.triangles };
   if (!quiet) log(`La mesa muestra el modelo «${model.name}» (${modelos.fmt(model.triangles)} triángulos)`);
