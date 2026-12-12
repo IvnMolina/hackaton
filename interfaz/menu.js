@@ -38,7 +38,10 @@
   let lastSeen = 0;
 
   function setOpen(next, mode = sceneMode) {
+    // Tras un error al abrir, quien usa lector de pantalla también se entera de que ya abrió.
+    if (next && sceneState.dataset.state === 'error') announce('La escena se abrió en otra ventana.');
     open = next;
+    if (open) clearTimeout(openTimer);
     sceneMode = mode;
     sceneTitle.textContent = open ? 'Ir a la escena' : 'Abrir la escena';
     sceneState.dataset.state = open ? 'open' : 'closed';
@@ -60,17 +63,47 @@
   tileScene.addEventListener('click', (e) => {
     // Con Ctrl, Mayús o el botón del medio, el navegador hace lo de siempre (pestaña nueva).
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-    let w = sceneWin && !sceneWin.closed ? sceneWin : null;
-    // Con la URL vacía, si la ventana «stark-escena» ya existe la devuelve sin recargarla.
-    if (!w) { try { w = window.open('', 'stark-escena', features()); } catch { w = null; } }
+    // Si la escena está hablando por el canal, solo se trae al frente, sin recargarla. Si no, se carga
+    // de nuevo en la ventana «stark-escena»: así se recupera también una ventana que quedó en una
+    // página de error (por ejemplo, porque el servidor estaba apagado cuando se abrió).
+    const alive = open && performance.now() - lastSeen < 4000;
+    let w = null;
+    try {
+      w = alive && sceneWin && !sceneWin.closed ? sceneWin
+        : window.open(alive ? '' : tileScene.href, 'stark-escena', features());
+    } catch { w = null; }
     if (!w) return;   // el navegador bloqueó la ventana: el enlace la abre en otra pestaña
     e.preventDefault();
-    let blank = true;
-    try { blank = w.location.href === 'about:blank'; } catch { blank = false; }
-    if (blank) w.location.href = tileScene.href;
+    if (alive) {
+      // Viva pero en otra pestaña: window.open('') creó una ventana vacía, y ahí se carga la escena.
+      let blank = false;
+      try { blank = w.location.href === 'about:blank'; } catch { /* es otra página: se deja */ }
+      if (blank) w.location.href = tileScene.href;
+    }
     sceneWin = w;
     w.focus();
+    if (!alive) watchOpening();
   });
+
+  // Si la escena no avisa que abrió, el acceso dice por qué, en vez de dejar solo la ventana en error.
+  let openTimer = 0;
+  function watchOpening() {
+    if (!channel) return;   // sin canal, la escena nunca avisaría
+    clearTimeout(openTimer);
+    sceneState.dataset.state = 'opening';
+    sceneState.textContent = 'Abriendo…';
+    openTimer = setTimeout(async () => {
+      if (open) return;
+      let up = false;
+      try { up = (await fetch(tileScene.href, { method: 'HEAD', cache: 'no-store' })).ok; } catch { /* apagado */ }
+      if (open) return;
+      sceneState.dataset.state = 'error';
+      sceneState.textContent = up
+        ? 'La escena no respondió. Vuelve a intentarlo.'
+        : 'No se pudo abrir: el servidor de STARK está apagado. Enciéndelo y vuelve a intentarlo.';
+      announce(sceneState.textContent);
+    }, 6000);
+  }
 
   // ---------- Lo que se proyecta en el plano ----------
   // El dibujo llega como canvas (o nada, para el plano de ejemplo); a la otra ventana se manda como archivo.
