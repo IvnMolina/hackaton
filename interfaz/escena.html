@@ -18,7 +18,7 @@
       <div class="escena-modes">
         <div class="route-group" role="group" aria-label="Modo">
           <button type="button" id="btn-demo" aria-pressed="true">Ver la demo</button>
-          <button type="button" id="btn-manual" aria-pressed="false">Probar con el mouse</button>
+          <button type="button" id="btn-manual" aria-pressed="false">Mover la mano</button>
         </div>
         <p class="mode-status" id="mode-status">Modo actual: <strong>Demo guiada</strong></p>
       </div>
@@ -38,6 +38,19 @@
       <div class="scene-wrap" id="scene-wrap">
         <canvas id="scene" role="img" aria-label="Mesa vista desde arriba con una interfaz proyectada: unas manos agarran, mueven, giran y agrandan objetos."></canvas>
         <p class="cam-tag" id="cam-tag" hidden>Solo lo que pinta el proyector: el negro es luz apagada.</p>
+        <!-- Modo manual sin rueda: teclado y botones para el dedo. Van encima de la escena, que no cambia de tamaño. -->
+        <div class="manual-bar" id="manual-bar" hidden>
+          <p class="manual-keys" id="manual-keys" hidden>Flechas para mover (con Mayús, más rápido), Espacio para agarrar o soltar, Q y E para girar.</p>
+          <div class="manual-pad" role="group" aria-label="Controles de la mano">
+            <button type="button" class="btn pad-btn" id="btn-grab">Agarrar</button>
+            <button type="button" class="btn pad-btn pad-icon" id="btn-turn-left" aria-label="Girar a la izquierda" title="Girar a la izquierda (Q)">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>
+            </button>
+            <button type="button" class="btn pad-btn pad-icon" id="btn-turn-right" aria-label="Girar a la derecha" title="Girar a la derecha (E)">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/></svg>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Gestos y detalles: encima de la escena, a la derecha, solo cuando se piden. La escena no cambia de tamaño. -->

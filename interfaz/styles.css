@@ -509,6 +509,47 @@ html:has(> body.page-escena) { background: var(--device); }
 }
 .cam-tag[hidden] { display: none; }
 
+/* Modo manual sin rueda: guía de teclas a la izquierda y botones a la derecha, encima de la escena.
+   Los huecos dejan pasar el puntero a la escena. */
+.manual-bar {
+  position: absolute;
+  z-index: 1;
+  left: var(--sp-3);
+  right: var(--sp-3);
+  bottom: var(--sp-3);
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  pointer-events: none;
+}
+.manual-bar[hidden], .manual-keys[hidden] { display: none; }
+.manual-keys {
+  max-width: 46ch;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.78);
+  font-size: var(--fs-small);
+  color: var(--ink);
+}
+.manual-pad {
+  display: flex;
+  gap: var(--sp-1);
+  margin-left: auto;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  pointer-events: auto;
+}
+.manual-pad .pad-btn { display: inline-flex; align-items: center; justify-content: center; border-color: transparent; }
+.manual-pad .pad-btn:hover:not(:disabled) { border-color: var(--line-strong); }
+/* «Agarrar» y «Soltar» ocupan lo mismo: los botones de giro no se corren al cambiar. */
+.manual-pad #btn-grab { min-width: 6.5rem; }
+.manual-pad .pad-icon { width: var(--tap); padding: 0; }
+/* La escena enfocada con el teclado: el contorno va por dentro, el marco recorta lo de afuera. */
+#scene:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+
 /* ---------- Instrucción ---------- */
 
 /* Las notas del modo manual van a la derecha. La columna existe también en la demo (vacía):
@@ -1224,6 +1265,17 @@ body:has(.gallery[open]) { overflow: hidden; }
 .g-d-kind { margin-top: var(--sp-2); color: var(--ink-2); }
 .g-d-note { max-width: 46ch; margin-top: var(--sp-4); color: var(--ink-2); }
 .g-d-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-5); }
+/* No se pudo quitar una imagen: el aviso queda junto a «Reintentar». */
+.g-d-error {
+  max-width: 46ch;
+  margin-top: var(--sp-4);
+  padding: 8px 12px;
+  border-left: 3px solid #ff6b6b;
+  border-radius: 4px;
+  background: rgba(255, 107, 107, 0.12);
+  color: var(--ink);
+}
+.g-d-error[hidden] { display: none; }
 .g-d-actions .btn[hidden] { display: none; }
 
 @media (max-width: 720px) {

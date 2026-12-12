@@ -214,7 +214,7 @@
 
   // ---------- Estado ----------
   const app = { mode: 'demo', view: 'mesa', playing: true, t: 0, simClock: 0, releasedAt: -99, lastEvent: null, reveal: 0, frame: 0, pulses: [] };
-  const manual = { target: [0.1, 0.25], pinch: 0, pinchTarget: 0, yaw: 0, inside: false };
+  const manual = { target: [0.1, 0.25], pinch: 0, pinchTarget: 0, yaw: 0, inside: false, pressed: false, grabLock: false };
 
   function makeHand(side, label) {
     return { side, label, smooth: null, vis: 0, pinching: false, holding: null, ratio: 1, pinchPoint: [0, 9],
@@ -822,6 +822,12 @@
   const btnDemo = document.getElementById('btn-demo');
   const btnManual = document.getElementById('btn-manual');
   const viewButtons = [...document.querySelectorAll('button[data-view]')];
+  const manualBar = document.getElementById('manual-bar');
+  const manualKeys = document.getElementById('manual-keys');
+  const btnGrab = document.getElementById('btn-grab');
+  const btnTurnLeft = document.getElementById('btn-turn-left');
+  const btnTurnRight = document.getElementById('btn-turn-right');
+  const SCENE_LABEL = canvas.getAttribute('aria-label');
 
   // Frase de rotación: la mantiene el chat de rotación. Aquí solo se decide dónde y cuándo se muestra.
   const ROTATION_HINT = 'Usa la rueda para girarla.';
@@ -829,6 +835,7 @@
   // La nota del modo manual nombra el puntero que se está usando.
   const MANUAL_NOTE_MOUSE = manualNote.textContent.trim();
   const MANUAL_NOTE_TOUCH = 'Con un dedo solo mueves una mano: el zoom con dos manos se ve en la demo.';
+  const MANUAL_NOTE_KEYS = 'Con el teclado solo mueves una mano: el zoom con dos manos se ve en la demo.';
 
   // Avisos para lectores de pantalla: solo cambios significativos (modo, capítulo, agarre, liberación),
   // nunca valores por cuadro ni diagnósticos.
@@ -904,23 +911,30 @@
   }
 
   const MANUAL_STAGES = ['approach', 'ready', 'pressed-empty', 'held', 'released'];
-  function manualCueText(stage, touch, art) {
+  const INPUT_KINDS = ['mouse', 'touch', 'keyboard'];
+  // kind: cómo se mueve la mano. lock: el agarre está sostenido con «Agarrar» o Espacio (no hace falta
+  // mantener pulsado; se suelta con «Soltar» o Espacio otra vez).
+  function manualCueText(stage, kind, art, lock) {
+    const keys = kind === 'keyboard';
+    const touch = kind === 'touch';
     switch (stage) {
       case 'held':
-        return ['Arrastra para moverlo', touch ? 'Levanta el dedo para dejarlo aquí' : 'Suelta el botón para dejarlo aquí'];
+        if (keys) return ['Muévelo con las flechas', 'Pulsa Espacio para dejarlo aquí'];
+        return ['Arrastra para moverlo', lock ? 'Pulsa «Soltar» para dejarlo aquí' : touch ? 'Levanta el dedo para dejarlo aquí' : 'Suelta el botón para dejarlo aquí'];
       case 'released':
         return ['Objeto soltado', ''];
       case 'pressed-empty':
-        return ['Aquí no hay objeto', touch ? 'Levanta el dedo y ponlo sobre el cubo' : 'Suelta el botón y pulsa sobre el cubo'];
+        if (keys) return ['Aquí no hay objeto', 'Pulsa Espacio y lleva la mano al cubo'];
+        return ['Aquí no hay objeto', lock ? 'Pulsa «Soltar» y lleva la mano al cubo' : touch ? 'Levanta el dedo y ponlo sobre el cubo' : 'Suelta el botón y pulsa sobre el cubo'];
       case 'ready':
-        return [`Mantén pulsado sobre ${art}`, ''];
+        return [keys ? `Pulsa Espacio para agarrar ${art}` : `Mantén pulsado sobre ${art}`, ''];
       default:
-        return [touch ? 'Pon el dedo sobre el cubo' : 'Mueve el mouse hacia el cubo', ''];
+        return [keys ? 'Lleva la mano al cubo con las flechas' : touch ? 'Pon el dedo sobre el cubo' : 'Mueve el mouse hacia el cubo', ''];
     }
   }
   function manualCue(stage) {
     const near = objects.find((o) => objState(o) === 'near');
-    return manualCueText(stage, pointerKind === 'touch', near ? near.art : 'el cubo');
+    return manualCueText(stage, pointerKind, near ? near.art : 'el cubo', manual.grabLock);
   }
 
   // Alto reservado para la instrucción: copias invisibles de todas las frases posibles de cada modo,
@@ -928,7 +942,7 @@
   // ancho, así los controles de abajo no se mueven al cambiar de capítulo o de estado.
   (function buildCueSizers() {
     const manualPairs = [];
-    for (const s of MANUAL_STAGES) for (const touch of [false, true]) for (const o of objects) manualPairs.push(manualCueText(s, touch, o.art));
+    for (const s of MANUAL_STAGES) for (const kind of INPUT_KINDS) for (const lock of [false, true]) for (const o of objects) manualPairs.push(manualCueText(s, kind, o.art, lock));
     const sets = {
       demo: { main: [...CHAPTERS.map((c) => c.caption), RESET_CAPTION], sub: [] },
       manual: { main: manualPairs.map((p) => p[0]), sub: manualPairs.map((p) => p[1]) },
@@ -969,7 +983,7 @@
         if (isSoft(stage) && isSoft(cueStage.id) && now - cueStage.since < STAGE_DWELL_MS) stage = cueStage.id;
         else {
           cueStage = { id: stage, since: now };
-          if (stage === 'held') announce('Objeto agarrado. Arrastra para moverlo.');
+          if (stage === 'held') announce(`Objeto agarrado. ${manualCue('held')[0]}.`);
           else if (stage === 'released') announce('Objeto soltado.');
         }
       }
@@ -984,7 +998,7 @@
       setCue(holding ? 'held' : 'demo', holding ? 'Agarre activo' : '', main, '');
     }
     rotationHint.hidden = !(app.mode === 'manual' && pointerKind === 'mouse');   // la rueda no existe en táctil
-    const note = pointerKind === 'touch' ? MANUAL_NOTE_TOUCH : MANUAL_NOTE_MOUSE;
+    const note = pointerKind === 'touch' ? MANUAL_NOTE_TOUCH : pointerKind === 'keyboard' ? MANUAL_NOTE_KEYS : MANUAL_NOTE_MOUSE;
     if (manualNote.textContent !== note) manualNote.textContent = note;
 
     tlButtons.forEach((b, i) => {
@@ -1057,6 +1071,19 @@
     viewTag.hidden = app.view !== 'proyector';
     manualNote.hidden = !manualOn;
     canvas.classList.toggle('is-manual', manualOn);
+    // En modo manual la escena se maneja también con el teclado: se puede enfocar y dice cómo.
+    manualBar.hidden = !manualOn;
+    if (manualOn) {
+      canvas.tabIndex = 0;
+      canvas.setAttribute('role', 'application');
+      canvas.setAttribute('aria-label', 'Mesa en modo manual: mueves la mano simulada');
+      canvas.setAttribute('aria-describedby', 'manual-keys');
+    } else {
+      canvas.removeAttribute('tabindex');
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', SCENE_LABEL);
+      canvas.removeAttribute('aria-describedby');
+    }
     document.body.dataset.mode = app.mode;
   }
 
@@ -1068,20 +1095,21 @@
     announce(app.playing ? 'Demo en reproducción.' : 'Demo en pausa.');
   });
   btnRestart.addEventListener('click', () => {
-    if (app.mode === 'manual') resetScene();
+    if (app.mode === 'manual') { resetScene(); setGrabLock(false); }
     else { jumpTo(0); app.playing = true; }
     syncButtons();
     updateHud();
     announce(app.mode === 'manual' ? 'Escena reiniciada.' : 'Demo reiniciada.');
   });
 
-  // Dos rutas siempre visibles: «Ver la demo» / «Volver a la demo» y «Probar con el mouse».
+  // Dos rutas siempre visibles: «Ver la demo» / «Volver a la demo» y «Mover la mano».
   function setMode(next) {
     if (next === app.mode) return;
     if (next === 'manual') {
       app.mode = 'manual';
       resetScene();
-      Object.assign(manual, { inside: false, pinch: 0, pinchTarget: 0, yaw: 0 });
+      Object.assign(manual, { inside: false, pinch: 0, pinchTarget: 0, yaw: 0, pressed: false });
+      setGrabLock(false);
       cueStage = { id: 'approach', since: 0 };
       syncButtons();
       updateHud();
@@ -1116,26 +1144,89 @@
     manual.target = [clamp(x, -PROJ.w / 2, PROJ.w / 2), clamp(y, -PROJ.h / 2, PROJ.h / 2 + 0.1)];
     manual.inside = true;
   }
+  // Pellizca mientras el botón o el dedo están apretados, o mientras el agarre está sostenido
+  // con «Agarrar» o Espacio (así se puede agarrar y girar sin mantener nada pulsado).
+  function syncPinch() { manual.pinchTarget = manual.pressed || manual.grabLock ? 1 : 0; }
+  function setGrabLock(on) {
+    manual.grabLock = on;
+    if (on) manual.inside = true;
+    syncPinch();
+    btnGrab.textContent = on ? 'Soltar' : 'Agarrar';
+  }
+
   canvas.addEventListener('pointermove', (e) => { if (app.mode === 'manual') pointerToTarget(e); });
   canvas.addEventListener('pointerdown', (e) => {
     if (app.mode !== 'manual') return;
     canvas.setPointerCapture(e.pointerId);
     pointerToTarget(e);
-    manual.pinchTarget = 1;
+    manual.pressed = true;
+    syncPinch();
   });
-  // Solo recuerda si el último puntero fue táctil, para no ofrecer en el texto lo que el táctil no tiene
-  // (pasar el mouse por encima, la rueda).
-  const noteKind = (e) => { pointerKind = e.pointerType === 'touch' ? 'touch' : 'mouse'; };
+  // Recuerda si el último puntero fue táctil, para no ofrecer en el texto lo que el táctil no tiene
+  // (pasar el mouse por encima, la rueda). El teclado se anota en su propio evento.
+  const noteKind = (e) => { pointerKind = e.pointerType === 'touch' ? 'touch' : 'mouse'; manualKeys.hidden = true; };
   canvas.addEventListener('pointerdown', noteKind, true);
   canvas.addEventListener('pointermove', noteKind, true);
-  canvas.addEventListener('pointerup', () => { manual.pinchTarget = 0; });
-  canvas.addEventListener('pointercancel', () => { manual.pinchTarget = 0; });
-  canvas.addEventListener('pointerleave', () => { if (manual.pinchTarget === 0) manual.inside = false; });
+  const lift = () => { manual.pressed = false; syncPinch(); };
+  canvas.addEventListener('pointerup', lift);
+  canvas.addEventListener('pointercancel', lift);
+  // Con el mouse, la mano se va al salir de la escena. Con el dedo se queda donde lo levantaste: así
+  // «Agarrar» y los botones de giro tienen sobre qué actuar.
+  canvas.addEventListener('pointerleave', (e) => {
+    if (manual.pinchTarget === 0 && e.pointerType !== 'touch') manual.inside = false;
+  });
+
+  // Giro de la mano: la fórmula es la de la rueda, que mantiene el chat de rotación. El teclado y los
+  // botones solo la reutilizan, con el paso de una muesca de la rueda.
+  const WHEEL_NOTCH = 100;
+  function turnHand(deltaY) { manual.yaw = clamp(manual.yaw + deltaY * 0.0025, -1.3, 1.3); }
   canvas.addEventListener('wheel', (e) => {
     if (app.mode !== 'manual') return;
     e.preventDefault();
-    manual.yaw = clamp(manual.yaw + e.deltaY * 0.0025, -1.3, 1.3);
+    turnHand(e.deltaY);
   }, { passive: false });
+
+  // Teclado, con la escena enfocada: flechas para mover (con Mayús, más rápido), Espacio o Enter para
+  // agarrar y soltar, Q y E para girar.
+  const MOVE_STEP = PROJ.w / 50;   // 2,8 cm de mesa por pulsación
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  canvas.addEventListener('keydown', (e) => {
+    if (app.mode !== 'manual' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (ARROWS[key]) {
+      const step = MOVE_STEP * (e.shiftKey ? 4 : 1);
+      const [x, y] = manual.target;
+      manual.target = [clamp(x + ARROWS[key][0] * step, -PROJ.w / 2, PROJ.w / 2), clamp(y + ARROWS[key][1] * step, -PROJ.h / 2, PROJ.h / 2 + 0.1)];
+      manual.inside = true;
+    } else if (key === ' ' || key === 'Enter') {
+      if (!e.repeat) setGrabLock(!manual.grabLock);
+    } else if (key === 'q') {
+      manual.inside = true;
+      turnHand(-WHEEL_NOTCH);
+    } else if (key === 'e') {
+      manual.inside = true;
+      turnHand(WHEEL_NOTCH);
+    } else {
+      return;
+    }
+    e.preventDefault();
+    pointerKind = 'keyboard';
+    manualKeys.hidden = false;
+  });
+  // Al enfocar la escena con el teclado (no con un clic) aparecen la guía de teclas y la mano, y los
+  // textos pasan a hablar de teclas.
+  canvas.addEventListener('focus', () => {
+    if (app.mode !== 'manual' || !canvas.matches(':focus-visible')) return;
+    pointerKind = 'keyboard';
+    manual.inside = true;
+    manualKeys.hidden = false;
+  });
+  canvas.addEventListener('blur', () => { manualKeys.hidden = true; });
+
+  // Botones sobre la escena: lo mismo que el teclado, para el dedo y para quien no usa la rueda.
+  btnGrab.addEventListener('click', () => { if (app.mode === 'manual') setGrabLock(!manual.grabLock); });
+  btnTurnLeft.addEventListener('click', () => { if (app.mode === 'manual') { manual.inside = true; turnHand(-WHEEL_NOTCH); } });
+  btnTurnRight.addEventListener('click', () => { if (app.mode === 'manual') { manual.inside = true; turnHand(WHEEL_NOTCH); } });
 
   // ---------- Bucle principal ----------
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
