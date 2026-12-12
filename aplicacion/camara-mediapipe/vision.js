@@ -8,7 +8,7 @@
 //   handedness: 'Left' o 'Right' según MediaPipe (con la cámara arriba no es confiable).
 
 import { FilesetResolver, HandLandmarker } from '../vendor/mediapipe/vision_bundle.mjs';
-import { CONFIG } from './config.js';
+import { CONFIG } from '../src/config.js';
 
 const VENDOR = new URL('../vendor/', import.meta.url).href;
 

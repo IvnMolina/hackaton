@@ -122,7 +122,7 @@ Ideas para después, **sin hacer y sin verificar**:
 
 ## Para quien programe
 
-- Recorrido de un cuadro: `vision.js` (o `simulator.js`) → `motion.js` → `gesture.js` →
+- Recorrido de un cuadro: `aplicacion/camara-mediapipe/vision.js` (o `simulator.js`) → `motion.js` → `gesture.js` →
   `objects.js` → `scene.js` y `overlay.js`. Lo une `mesa.js`. Cada archivo explica arriba qué
   recibe y qué entrega.
 - Unidades de mesa: 1 = ancho de la imagen proyectada; y crece hacia la persona.
