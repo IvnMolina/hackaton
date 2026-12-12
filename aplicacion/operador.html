@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STARK: operador</title>
+  <link rel="stylesheet" href="css/stark.css">
+  <!-- Three.js lo usa el operador para leer los modelos 3D (carga-imagenes/modelos.js). -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+  <script type="module" src="src/operador.js"></script>
+</head>
+<body class="operador">
+  <header class="op-header">
+    <p class="wordmark">STARK</p>
+    <p class="op-role">Operador: lo que ve la cámara y el estado de la mesa</p>
+    <p id="link-status" class="link-status" role="status">Mesa sin abrir</p>
+    <a id="mode-link" class="mode-link" href="operador.html?simulado">Probar sin cámara</a>
+    <button id="open-mesa" class="button is-primary" type="button">Abrir la ventana de la mesa</button>
+  </header>
+
+  <main class="op-main">
+    <section class="cam" aria-labelledby="cam-title">
+      <h2 id="cam-title" class="visually-hidden">Cámara</h2>
+      <div class="cam-frame">
+        <canvas id="cam-view"></canvas>
+        <p id="cam-hint" class="cam-hint"></p>
+      </div>
+      <div class="cam-bar">
+        <label class="field">
+          <span>Cámara</span>
+          <select id="camera-select"><option value="">Esperando a la mesa…</option></select>
+        </label>
+        <dl class="stats">
+          <div><dt>Detección</dt><dd id="stat-fps">—</dd></div>
+          <div><dt>Por cuadro</dt><dd id="stat-ms">—</dd></div>
+          <div><dt>Procesa con</dt><dd id="stat-delegate">—</dd></div>
+          <div><dt>Resolución</dt><dd id="stat-res">—</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <section aria-labelledby="calib-title">
+        <h2 id="calib-title">Calibración</h2>
+        <p id="calib-status" class="calib-status">Sin datos</p>
+        <div class="button-row">
+          <button id="btn-calibrate" class="button is-primary" type="button">Calibrar</button>
+          <button id="btn-manual" class="button" type="button">Calibrar a mano</button>
+          <button id="btn-mirror" class="button" type="button">Sin proyector (espejo)</button>
+        </div>
+        <p class="hint">Calibrar pinta 4 marcas y la cámara las busca. Si falla, «a mano» te pide hacer clic en cada marca sobre la imagen de la cámara. «Sin proyector» sirve para probar en casa con la webcam mirándote.</p>
+      </section>
+
+      <section aria-labelledby="hands-title">
+        <h2 id="hands-title">Manos</h2>
+        <ul id="hands" class="hands"><li class="empty">Ninguna mano a la vista</li></ul>
+        <p id="pinch-legend" class="hint"></p>
+      </section>
+
+      <section aria-labelledby="objects-title">
+        <h2 id="objects-title">Objetos</h2>
+        <ul id="objects" class="objects"></ul>
+        <div class="button-row">
+          <button id="btn-reset" class="button" type="button">Regresar objetos a su lugar</button>
+          <button id="btn-debug" class="button" type="button" aria-pressed="false">Puntos en los dedos</button>
+        </div>
+      </section>
+
+      <section id="images-section" class="images-section" aria-labelledby="images-title">
+        <h2 id="images-title">Imágenes en el plano</h2>
+        <p id="plan-now" class="plan-now">El plano muestra el plano de ejemplo.</p>
+        <ul id="images" class="images"></ul>
+        <div class="button-row">
+          <button id="btn-add-image" class="button" type="button">Agregar imágenes</button>
+          <button id="btn-plan-example" class="button" type="button">Volver al plano de ejemplo</button>
+        </div>
+        <input id="image-file" type="file" multiple hidden>
+        <p id="images-msg" class="hint images-msg" role="status"></p>
+        <p class="hint">PNG, JPG, WebP, GIF (solo el primer cuadro) o SVG; también puedes arrastrarlas a esta ventana. Los PDF hay que exportarlos antes a PNG o JPG. Se guardan solo en este navegador.</p>
+      </section>
+
+      <section id="models-section" class="images-section" aria-labelledby="models-title">
+        <h2 id="models-title">Modelo 3D en la mesa</h2>
+        <p id="model-now" class="plan-now">No hay modelo en la mesa.</p>
+        <ul id="models" class="images"></ul>
+        <div class="button-row">
+          <button id="btn-add-model" class="button" type="button">Agregar modelos 3D</button>
+          <button id="btn-model-off" class="button" type="button">Quitar de la mesa</button>
+        </div>
+        <input id="model-file" type="file" multiple hidden>
+        <p id="models-msg" class="hint images-msg" role="status"></p>
+        <p class="hint">STL u OBJ exportados de tu programa de CAD (SolidWorks, Fusion, Inventor…); también puedes arrastrarlos a esta ventana. Hasta 400,000 triángulos. Aparece abajo al centro de la mesa, junto al cubo, el plano y el Mauser, con un tamaño fijo porque el STL no guarda unidades; el OBJ se ve sin sus colores. Se guardan solo en este navegador.</p>
+      </section>
+
+      <section aria-labelledby="events-title">
+        <h2 id="events-title">Eventos</h2>
+        <ol id="events" class="events" aria-live="polite"></ol>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

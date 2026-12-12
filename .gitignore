@@ -1,0 +1,9 @@
+# Archivos que generan las pruebas automáticas
+pruebas/capturas/
+pruebas/perfil-navegador/
+
+# Paquete .zip para el equipo (se genera con herramientas\empaquetar.ps1)
+dist/
+
+# Python
+__pycache__/

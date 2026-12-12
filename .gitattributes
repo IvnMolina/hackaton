@@ -1,0 +1,10 @@
+# Las librerías de vendor/ se guardan tal cual, byte por byte, sin convertir finales de
+# línea: así siguen coincidiendo con las sumas de verificación publicadas en npm.
+aplicacion/vendor/** -text
+*.wasm binary
+*.task binary
+
+# Los lanzadores necesitan sus finales de línea: Windows (CRLF) y Mac/Linux (LF).
+*.bat text eol=crlf
+*.command text eol=lf
+*.ps1 text eol=crlf
