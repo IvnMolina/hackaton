@@ -7,6 +7,13 @@ agarra, mueve, gira y cambia de tamaño lo proyectado con un pellizco.
 Todo corre en el navegador, sin instalar nada con npm y sin internet: las librerías y el
 modelo de manos están en `aplicacion/vendor/`.
 
+**¿Para qué sirve?** Lee [Para qué sirve STARK](proposito/README.md): está pensada para
+quienes programan, modelan en 3D y arman proyectos de domótica.
+
+**¿Primera vez?** Empieza por la [guía de uso](documentacion/README.md): explica paso a
+paso cómo manipular los objetos en la ventana de la mesa y trae archivos de ejemplo para
+probarlo (el modelo 3D de un Mauser 98K en OBJ y STL, y un plano en PNG).
+
 ## Estructura del proyecto
 
 | Parte | Archivos | Cómo abrirla |
@@ -16,6 +23,8 @@ modelo de manos están en `aplicacion/vendor/`.
 | Cámara real y MediaPipe | `aplicacion/camara-mediapipe/` | Abre la mesa en modo cámara desde el operador |
 | Maqueta interactiva | `interfaz/` | Abre `http://localhost:8000/interfaz/` desde el repositorio |
 | Pruebas automáticas | `pruebas/` | Ejecuta `pruebas\correr.ps1` con el servidor local activo |
+| Para qué sirve y para quién es | `proposito/` | Lee [proposito/README.md](proposito/README.md) |
+| Guía de uso y archivos de ejemplo | `documentacion/` | Lee [documentacion/README.md](documentacion/README.md) |
 
 El trabajo en ramas separadas y los permisos de edición por carpeta están
 descritos en [AGENTS.md](AGENTS.md).
@@ -117,6 +126,7 @@ Cada cuadro de la cámara pasa por estos módulos, en orden:
 | `aplicacion/src/gesture.js` | Decide si cada mano pellizca, dónde y con qué ángulo | Pellizco, punto, centro de la palma, ángulo |
 | `aplicacion/src/objects.js` | Reglas para agarrar, mover, girar y escalar | Posición, giro y tamaño de cada objeto |
 | `aplicacion/src/scene.js` | Dibuja los objetos con Three.js | Imagen para el proyector |
+| `aplicacion/src/mauser.js` | Lee el modelo del Mauser 98K (`aplicacion/modelos/`) y lo acuesta de perfil | Triángulos y aristas para la escena |
 | `aplicacion/src/overlay.js` | Retículas, pulsos, marcas de calibración y mensajes | Capa 2D encima de la escena |
 | `aplicacion/src/mesa.js` | Une todo en la ventana del proyector | |
 | `aplicacion/src/operador.js` | Ventana de la laptop: cámara con esqueleto, estado, botones | |
