@@ -1,7 +1,10 @@
 import * as imagenes from './imagenes.js';
+import { isModelFile } from './modelos.js';
 
 // Controles del operador para cargar, guardar y proyectar imágenes.
-export function createGallery({ send, getPlan, mesaConnected }) {
+// Los modelos 3D y archivos de CAD que lleguen (arrastrados a la ventana) se pasan a
+// onModelFiles, que los maneja galeria-modelos.js.
+export function createGallery({ send, getPlan, mesaConnected, onModelFiles = () => {} }) {
   const $ = (id) => document.getElementById(id);
   const img = {
     section: $('images-section'),
@@ -61,6 +64,9 @@ export function createGallery({ send, getPlan, mesaConnected }) {
   }
 
   async function addFiles(files) {
+    const models = files.filter(isModelFile);
+    if (models.length) onModelFiles(models);
+    files = files.filter((f) => !isModelFile(f));
     if (!files.length) return;
     if (adding) return say('Espera a que terminen de cargarse las anteriores.', true);
     const { images, pdfs, other } = imagenes.sortFiles(files);
@@ -101,7 +107,7 @@ export function createGallery({ send, getPlan, mesaConnected }) {
     else if (failed.length > 1) parts.push(`No pude abrir ${failed.length} archivos.`);
     if (added.length && (unsaved || !canSave)) parts.push('El navegador no dejó guardarlas: se pierden si recargas esta ventana.');
     if (pdfs) parts.push('Los PDF todavía no se pueden proyectar: expórtalos a PNG o JPG.');
-    if (other) parts.push('Solo se aceptan imágenes PNG, JPG, WebP, GIF o SVG.');
+    if (other) parts.push('Solo se aceptan imágenes PNG, JPG, WebP, GIF o SVG, y modelos 3D STL u OBJ.');
     say(parts.join(' '), !added.length);
     renderImages();
   }

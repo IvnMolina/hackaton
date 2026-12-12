@@ -7,7 +7,7 @@
 #   powershell -ExecutionPolicy Bypass -File pruebas\correr.ps1
 #   powershell -ExecutionPolicy Bypass -File pruebas\correr.ps1 -Prueba calibracion
 #
-# Pruebas: calibracion, mesa-simulada, camara-simulada, imagenes. Las capturas quedan en pruebas\capturas.
+# Pruebas: calibracion, mesa-simulada, camara-simulada, imagenes, modelos. Las capturas quedan en pruebas\capturas.
 
 param([string]$Prueba = "todas")
 
@@ -37,7 +37,7 @@ function Stop-PruebaNavegador {
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 }
 
-$lista = if ($Prueba -eq "todas") { @("calibracion", "mesa-simulada", "camara-simulada", "imagenes") } else { @($Prueba) }
+$lista = if ($Prueba -eq "todas") { @("calibracion", "mesa-simulada", "camara-simulada", "imagenes", "modelos") } else { @($Prueba) }
 $fallas = 0
 foreach ($p in $lista) {
   Write-Host "`n=== $p"

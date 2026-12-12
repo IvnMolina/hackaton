@@ -205,7 +205,7 @@ select {
 
 /* Al arrastrar archivos sobre el operador */
 .operador.is-drop::after {
-  content: "Suelta las imágenes para agregarlas";
+  content: "Suelta los archivos para agregarlos";
   position: fixed;
   inset: 12px;
   display: grid;

@@ -15,6 +15,8 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
 const HOLO = 0x9fe3f7;
 const AMBER = 0xffb547;
+// Inclinación fija del cubo y del modelo 3D, para que se lean como 3D vistos desde arriba.
+const TILT = [0.55, 0.7, 0];
 
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -25,6 +27,8 @@ export function createScene(canvas) {
   let example = null; // canvas del plano de ejemplo, se dibuja una sola vez
   let panelImage = null; // canvas de la imagen elegida, o null para el plano de ejemplo
   let panelVersion = 0;
+  let model = null; // { positions, edges } del modelo 3D cargado (ver setModel)
+  let modelVersion = 0;
 
   function edges(geometry, width) {
     const lines = new LineSegments2(
@@ -39,7 +43,7 @@ export function createScene(canvas) {
     // Inclinado fijo para que se lea como cubo visto desde arriba; el giro de la mano
     // lo hace rotar alrededor del eje vertical de la mesa (group.rotation.z).
     const tilt = new THREE.Group();
-    tilt.rotation.set(0.55, 0.7, 0);
+    tilt.rotation.set(...TILT);
     const box = new THREE.BoxGeometry(o.size, o.size, o.size);
     const fill = new THREE.Mesh(
       box,
@@ -48,7 +52,7 @@ export function createScene(canvas) {
     const lines = edges(box, 3);
     tilt.add(fill, lines);
     group.add(tilt);
-    return { group, lines: [lines] };
+    return { group, tinted: [lines.material] };
   }
 
   function makePanel(o) {
@@ -64,11 +68,71 @@ export function createScene(canvas) {
     );
     const outline = edges(plane, 2.5);
     group.add(mesh, outline);
-    return { group, lines: [outline] };
+    return { group, tinted: [outline.material] };
+  }
+
+  // Modelo 3D: llega centrado y dentro de una esfera de radio 1 (ver carga-imagenes/modelos.js),
+  // con sus aristas ya calculadas. Se dibuja como holograma:
+  //   - las aristas de los cantos, como las del cubo;
+  //   - un relleno que brilla más donde la superficie queda de canto a la vista. Sin esto,
+  //     una pieza curva (un eje, una esfera) casi no tiene cantos y no se vería.
+  // Todo toma el color del estado: cian suelto, ámbar agarrado.
+  function makeModel(o) {
+    const group = new THREE.Group();
+    const tilt = new THREE.Group();
+    tilt.rotation.set(...TILT);
+    tilt.scale.setScalar(o.size);
+    const tinted = [];
+    if (model) {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(model.positions), 3));
+      geometry.computeVertexNormals();
+      const fill = new THREE.Mesh(geometry, hologramMaterial());
+      const lines = new LineSegments2(
+        new LineSegmentsGeometry().setPositions(new Float32Array(model.edges)),
+        new LineMaterial({ color: HOLO, linewidth: 2, transparent: true, depthTest: false }),
+      );
+      tilt.add(fill, lines);
+      tinted.push(fill.material, lines.material);
+    }
+    group.add(tilt);
+    return { group, tinted };
+  }
+
+  // Brillo de contorno: 1 − |normal · vista|. La cámara es ortográfica y mira a lo largo
+  // de z, así que basta la componente z de la normal en el espacio de la vista.
+  // Suma luz (AdditiveBlending): lo negro no se proyecta.
+  function hologramMaterial() {
+    const color = new THREE.Color(HOLO);
+    const material = new THREE.ShaderMaterial({
+      uniforms: { color: { value: color } },
+      vertexShader: `
+        varying vec3 vNormal;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }`,
+      fragmentShader: `
+        uniform vec3 color;
+        varying vec3 vNormal;
+        void main() {
+          float rim = 1.0 - abs(normalize(vNormal).z);
+          // Tenue de frente y brillante de canto: el interior queda como el relleno del
+          // cubo aunque se encimen varias capas de caras, y el contorno resalta.
+          gl_FragColor = vec4(color * (0.015 + 0.45 * rim * rim * rim), 1.0);
+          #include <colorspace_fragment>
+        }`,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    material.color = color; // render() cambia el color del estado con material.color
+    return material;
   }
 
   // Lo que, si cambia, obliga a volver a armar la vista del objeto.
-  const keyOf = (o) => (o.kind === 'panel' ? `${o.w}×${o.h}#${panelVersion}` : '');
+  const keyOf = (o) => (o.kind === 'panel' ? `${o.w}×${o.h}#${panelVersion}` : o.kind === 'model' ? `#${modelVersion}` : '');
 
   function viewFor(o) {
     let view = views.get(o.id);
@@ -78,7 +142,7 @@ export function createScene(canvas) {
       view = null;
     }
     if (!view) {
-      view = o.kind === 'cube' ? makeCube(o) : makePanel(o);
+      view = o.kind === 'cube' ? makeCube(o) : o.kind === 'model' ? makeModel(o) : makePanel(o);
       view.key = key;
       scene.add(view.group);
       views.set(o.id, view);
@@ -101,7 +165,19 @@ export function createScene(canvas) {
     panelVersion++;
   }
 
+  // { positions, edges } (ArrayBuffer) del modelo 3D, o null si no hay.
+  function setModel(data) {
+    model = data;
+    modelVersion++;
+  }
+
   function render(objects, { hidden = false } = {}) {
+    // Las vistas de objetos que ya no están (el modelo que se quitó) se liberan.
+    for (const [id, view] of views) {
+      if (objects.some((o) => o.id === id)) continue;
+      dispose(view);
+      views.delete(id);
+    }
     for (const o of objects) {
       const view = viewFor(o);
       view.group.visible = !hidden;
@@ -109,7 +185,7 @@ export function createScene(canvas) {
       view.group.rotation.z = -o.angle;
       view.group.scale.setScalar(o.scale);
       const color = o.holders.length ? AMBER : HOLO;
-      for (const line of view.lines) line.material.color.setHex(color);
+      for (const material of view.tinted) material.color.setHex(color);
     }
     renderer.render(scene, camera);
   }
@@ -122,7 +198,7 @@ export function createScene(canvas) {
     camera.updateProjectionMatrix();
   }
 
-  return { render, resize, setPanelImage };
+  return { render, resize, setPanelImage, setModel };
 }
 
 // Textura del plano de ejemplo: cuadrícula, una pieza con dos barrenos y una cota.
