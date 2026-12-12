@@ -5,7 +5,8 @@ dibuja, una webcam ve las manos desde arriba y, con un pellizco, los agarras, lo
 los giras y les cambias el tamaño.
 
 Esta guía explica el uso de punta a punta e incluye archivos de ejemplo para probarlo.
-No necesitas cámara ni proyector: todo se puede probar con el mouse.
+No necesitas cámara ni proyector: todo se puede probar con el mouse. Para qué sirve y
+para quién es está en [Para qué sirve STARK](../proposito/README.md).
 
 ## Archivos de ejemplo
 
