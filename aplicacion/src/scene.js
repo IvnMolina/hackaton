@@ -7,6 +7,9 @@
 //
 // El plano muestra el plano de ejemplo o una imagen que se agregó en el operador
 // (setPanelImage). Al cambiar la imagen o el tamaño del plano, su vista se vuelve a armar.
+//
+// Los objetos de tipo modelo (el Mauser y el que se carga en el operador) se dibujan con los
+// triángulos que se les dieron con setModel(id del objeto, datos).
 
 import * as THREE from 'three';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
@@ -15,7 +18,8 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
 const HOLO = 0x9fe3f7;
 const AMBER = 0xffb547;
-// Inclinación fija del cubo y del modelo 3D, para que se lean como 3D vistos desde arriba.
+// Inclinación fija del cubo y de los modelos 3D, para que se lean como 3D vistos desde arriba.
+// Un modelo puede traer la suya (el Mauser, que se ve de perfil).
 const TILT = [0.55, 0.7, 0];
 
 export function createScene(canvas) {
@@ -27,8 +31,7 @@ export function createScene(canvas) {
   let example = null; // canvas del plano de ejemplo, se dibuja una sola vez
   let panelImage = null; // canvas de la imagen elegida, o null para el plano de ejemplo
   let panelVersion = 0;
-  let model = null; // { positions, edges } del modelo 3D cargado (ver setModel)
-  let modelVersion = 0;
+  const models = new Map(); // id del objeto → { data, version } (ver setModel)
 
   function edges(geometry, width) {
     const lines = new LineSegments2(
@@ -71,16 +74,18 @@ export function createScene(canvas) {
     return { group, tinted: [outline.material] };
   }
 
-  // Modelo 3D: llega centrado y dentro de una esfera de radio 1 (ver carga-imagenes/modelos.js),
-  // con sus aristas ya calculadas. Se dibuja como holograma:
+  // Modelo 3D: llega centrado y con sus aristas ya calculadas. El del operador cabe en una
+  // esfera de radio 1 (ver carga-imagenes/modelos.js); el Mauser mide 2 de largo (ver
+  // mauser.js). Se dibuja como holograma:
   //   - las aristas de los cantos, como las del cubo;
   //   - un relleno que brilla más donde la superficie queda de canto a la vista. Sin esto,
   //     una pieza curva (un eje, una esfera) casi no tiene cantos y no se vería.
   // Todo toma el color del estado: cian suelto, ámbar agarrado.
   function makeModel(o) {
     const group = new THREE.Group();
+    const model = models.get(o.id)?.data;
     const tilt = new THREE.Group();
-    tilt.rotation.set(...TILT);
+    tilt.rotation.set(...(model?.tilt ?? TILT));
     tilt.scale.setScalar(o.size);
     const tinted = [];
     if (model) {
@@ -132,7 +137,7 @@ export function createScene(canvas) {
   }
 
   // Lo que, si cambia, obliga a volver a armar la vista del objeto.
-  const keyOf = (o) => (o.kind === 'panel' ? `${o.w}×${o.h}#${panelVersion}` : o.kind === 'model' ? `#${modelVersion}` : '');
+  const keyOf = (o) => (o.kind === 'panel' ? `${o.w}×${o.h}#${panelVersion}` : o.kind === 'model' ? `#${models.get(o.id)?.version ?? 0}` : '');
 
   function viewFor(o) {
     let view = views.get(o.id);
@@ -165,10 +170,10 @@ export function createScene(canvas) {
     panelVersion++;
   }
 
-  // { positions, edges } (ArrayBuffer) del modelo 3D, o null si no hay.
-  function setModel(data) {
-    model = data;
-    modelVersion++;
+  // Triángulos del objeto de tipo modelo con ese id: { positions, edges } (ArrayBuffer) y,
+  // si no usa la inclinación de siempre, tilt. null lo deja sin nada que dibujar.
+  function setModel(id, data) {
+    models.set(id, { data, version: (models.get(id)?.version ?? 0) + 1 });
   }
 
   function render(objects, { hidden = false } = {}) {

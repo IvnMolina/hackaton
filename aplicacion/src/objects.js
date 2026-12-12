@@ -5,8 +5,10 @@
 //   holders: ids de las manos que lo sostienen (0, 1 o 2).
 //   El plano además tiene w y h: cambian con la proporción de la imagen que muestre
 //   (ver setPanelAspect).
-//   El modelo 3D es un tercer objeto que solo existe mientras hay uno cargado
-//   (ver setModel). Su size es el radio de la esfera que lo contiene.
+//   El Mauser 98K es fijo, como el cubo y el plano (ver mauser.js). Su size es medio
+//   largo y box, el rectángulo que ocupa visto desde arriba (ver gap).
+//   El modelo 3D del operador solo existe mientras hay uno cargado (ver setModel). Su
+//   size es el radio de la esfera que lo contiene.
 //
 // Reglas (decididas por el equipo):
 //   - Pellizcar sobre un objeto lo agarra; separar los dedos lo suelta donde está.
@@ -23,6 +25,10 @@ import { clamp, dist, mid, wrapAngle } from './geom.js';
 const START = [
   { id: 'cubo', kind: 'cube', name: 'el cubo', x: 0.3, y: 0.32, size: 0.1 },
   { id: 'plano', kind: 'panel', name: 'el plano', x: 0.66, y: 0.3, w: 0.22, h: 0.14 },
+  // Acostado de perfil al fondo de la mesa, arriba del cubo y del plano. size 0.2 = 0.4 de
+  // largo ≈ 56 cm con el EB-725W a 65" (el de verdad mide 1.11 m).
+  // box: medio largo y medio alto de lo que se ve con MAUSER_TILT, en unidades de size.
+  { id: 'mauser', kind: 'model', name: 'el Mauser', x: 0.5, y: 0.11, size: 0.2, box: [0.98, 0.21] },
 ];
 
 // Modelo 3D: aparece abajo al centro, cerca de la persona, sin tapar al cubo ni al plano.
@@ -59,16 +65,30 @@ export function createObjects(getBounds) {
     return base * o.scale;
   }
 
+  // Distancia del punto a la orilla del objeto (negativa si está dentro). Un objeto con box
+  // (el Mauser) es largo y delgado: se mide a su rectángulo, girado con él, para que no se
+  // agarre desde muy lejos de su orilla. Los demás, a un círculo.
+  function gap(o, point) {
+    if (!o.box) return dist(point, [o.x, o.y]) - radius(o);
+    const dx = point[0] - o.x;
+    const dy = point[1] - o.y;
+    const cos = Math.cos(o.angle);
+    const sin = Math.sin(o.angle);
+    const qx = Math.abs(dx * cos + dy * sin) - o.box[0] * o.size * o.scale;
+    const qy = Math.abs(dy * cos - dx * sin) - o.box[1] * o.size * o.scale;
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0);
+  }
+
   // El objeto más cercano bajo el punto que todavía acepte otra mano.
   function pick(point, handId) {
     let best = null;
     let bestGap = Infinity;
     for (const o of list) {
       if (o.holders.length >= 2 || o.holders.includes(handId)) continue;
-      const gap = dist(point, [o.x, o.y]) - radius(o);
-      if (gap <= CONFIG.grabMargin && gap < bestGap) {
+      const g = gap(o, point);
+      if (g <= CONFIG.grabMargin && g < bestGap) {
         best = o;
-        bestGap = gap;
+        bestGap = g;
       }
     }
     return best;
