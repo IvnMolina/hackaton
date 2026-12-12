@@ -19,7 +19,6 @@ export function createMotion() {
 
   function update(frame, toTable) {
     const now = frame.t;
-    const alpha = CONFIG.smoothing;
     const incoming = frame.hands.map((hand) => ({
       handedness: hand.handedness,
       score: hand.score,
@@ -41,8 +40,7 @@ export function createMotion() {
       usedHands.add(i);
       usedTracks.add(track.id);
       const hand = incoming[i];
-      track.image = blend(track.image, hand.image, alpha);
-      track.table = blend(track.table, hand.table, alpha);
+      smooth(track, hand, now);
       track.handedness = hand.handedness;
       track.score = hand.score;
       track.seen = true;
@@ -80,10 +78,36 @@ export function createMotion() {
   };
 }
 
-// Suavizado exponencial: se acerca una fracción `alpha` al valor nuevo en cada cuadro.
-function blend(previous, next, alpha) {
-  return next.map((p, i) => [
-    previous[i][0] + alpha * (p[0] - previous[i][0]),
-    previous[i][1] + alpha * (p[1] - previous[i][1]),
-  ]);
+// Suavizado con el filtro «One Euro» (Casiez, Roussel y Vogel, 2012), punto por punto.
+// Con el punto quieto suaviza mucho (quita el temblor de la detección) y, cuanto más rápido
+// se mueve, menos suaviza (no se queda atrás). Usa el tiempo real entre cuadros: se comporta
+// igual con la cámara a 15 o a 30 cuadros por segundo. Ajustes en CONFIG.smoothing.
+// El mismo factor se aplica al punto en la mesa y en la imagen, así el pellizco (que se mide
+// en la imagen) y la posición (en la mesa) van juntos.
+function smooth(track, hand, now) {
+  const { minCutoff, beta, dCutoff } = CONFIG.smoothing;
+  const dt = Math.max(0.001, (now - track.lastSeen) / 1000);
+  const speedAlpha = alpha(dt, dCutoff);
+  const speed = track.speed ?? new Array(hand.table.length).fill(0);
+  const table = [];
+  const image = [];
+  for (let i = 0; i < hand.table.length; i++) {
+    const f = track.table[i];
+    const r = hand.table[i];
+    // Velocidad del punto en unidades de mesa por segundo, también suavizada.
+    speed[i] += speedAlpha * (Math.hypot(r[0] - f[0], r[1] - f[1]) / dt - speed[i]);
+    const a = alpha(dt, minCutoff + beta * speed[i]);
+    table.push([f[0] + a * (r[0] - f[0]), f[1] + a * (r[1] - f[1])]);
+    const fi = track.image[i];
+    const ri = hand.image[i];
+    image.push([fi[0] + a * (ri[0] - fi[0]), fi[1] + a * (ri[1] - fi[1])]);
+  }
+  track.speed = speed;
+  track.table = table;
+  track.image = image;
+}
+
+// Fracción que se acerca al valor nuevo un filtro de paso bajo con esa frecuencia de corte (Hz).
+function alpha(dt, cutoff) {
+  return 1 / (1 + 1 / (2 * Math.PI * cutoff * dt));
 }

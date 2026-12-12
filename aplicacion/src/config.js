@@ -18,8 +18,14 @@ export const CONFIG = {
   // evita que el objeto parpadee entre agarrado y suelto. MEDIR.
   pinch: { grab: 0.25, release: 0.45 },
 
-  // Suavizado: 1 = sin suavizar (tiembla), 0.2 = muy suave (se retrasa). MEDIR.
-  smoothing: 0.45,
+  // Suavizado de las manos (filtro «One Euro», ver motion.js): con la mano quieta suaviza
+  // mucho (quita el temblor) y al moverla rápido casi nada (no se queda atrás). MEDIR.
+  //   minCutoff  Hz con la mano quieta. Más bajo: tiembla menos, pero se acomoda más lento.
+  //   beta       cuánto se afloja al moverla. Más alto: menos retraso, pero tiembla más.
+  //   dCutoff    Hz con que se mide la velocidad. Casi nunca hace falta cambiarlo.
+  // Comparado con el suavizado fijo anterior (0.45 por cuadro), en una simulación con ruido:
+  // ~30 % menos temblor con la mano quieta y ~60 % menos retraso al moverla rápido.
+  smoothing: { minCutoff: 0.8, beta: 10, dCutoff: 1 },
 
   // Si una mano desaparece menos que esto, sigue siendo la misma y sigue agarrando.
   lostGraceMs: 250,

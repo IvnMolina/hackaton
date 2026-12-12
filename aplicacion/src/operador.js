@@ -115,7 +115,25 @@ function pickMesa() {
 // ---------- Botones ----------
 
 els.openMesa.addEventListener('click', () => {
-  window.open(`index.html${simulated ? '?simulado' : ''}`, 'stark-mesa', 'popup=yes,width=1280,height=800');
+  const connected = state && performance.now() - lastState < 1500;
+  // La mesa abierta está en el otro modo (cámara o manos simuladas, ver «mode-link»): se le
+  // pide que se vuelva a abrir en el modo de esta ventana. Antes, window.open la recargaba
+  // por su nombre, pero con «noopener» ya no se puede.
+  if (connected && (state.mode === 'simulado') !== simulated) {
+    send('reopen', { simulated });
+    addEvent(simulated ? 'La mesa se vuelve a abrir con manos simuladas' : 'La mesa se vuelve a abrir con la cámara', Date.now());
+    return;
+  }
+  // Si ya hay una mesa conectada en este modo no se abre otra, ni se recarga la que está proyectando.
+  if (connected) {
+    addEvent('La ventana de la mesa ya está abierta: búscala en el proyector o en la barra de tareas. Para reiniciarla, recárgala con F5 en esa ventana', Date.now());
+    return;
+  }
+  // «noopener» deja la mesa en su propio proceso del navegador. Sin él compartiría el hilo con
+  // esta ventana: todo lo que dibuja el operador le quitaría tiempo a la detección y al dibujo
+  // de la mesa, y en una laptop lenta la mesa iría a tirones. Las dos ventanas igual se hablan
+  // por el canal (channel.js), que no necesita la referencia a la ventana.
+  window.open(`index.html${simulated ? '?simulado' : ''}`, 'stark-mesa', 'popup=yes,width=1280,height=800,noopener');
 });
 $('btn-calibrate').addEventListener('click', () => send('calibrate'));
 $('btn-manual').addEventListener('click', () => send('calibrate-manual'));

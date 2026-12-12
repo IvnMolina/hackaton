@@ -303,6 +303,10 @@ function onMessage(msg) {
   if (msg.type !== 'command') return;
   if (msg.to && msg.to !== instance) return; // la orden es para otra ventana de la mesa
   switch (msg.name) {
+    // El operador cambió entre la cámara y las manos simuladas: la mesa se vuelve a abrir en ese modo.
+    case 'reopen':
+      if (Boolean(msg.simulated) !== simulated) location.replace(msg.simulated ? 'index.html?simulado' : 'index.html');
+      return;
     case 'calibrate': return calibrateAuto();
     case 'calibrate-manual': return calibrateManual();
     case 'manual-point': return addManualPoint(msg.u, msg.v);
@@ -418,16 +422,32 @@ function sendState() {
 }
 
 const thumb = document.createElement('canvas');
+const thumbContext = thumb.getContext('2d');
 async function sendThumbnail() {
   const video = els.video;
   if (video.readyState < 2) return;
   app.sendingThumb = true;
-  thumb.width = CONFIG.thumbnail.width;
-  thumb.height = Math.round((thumb.width * video.videoHeight) / video.videoWidth);
-  thumb.getContext('2d').drawImage(video, 0, 0, thumb.width, thumb.height);
-  const blob = await new Promise((resolve) => thumb.toBlob(resolve, 'image/jpeg', CONFIG.thumbnail.quality));
-  if (blob) channel.send('frame', { blob, width: thumb.width, height: thumb.height });
-  app.sendingThumb = false;
+  try {
+    const width = CONFIG.thumbnail.width;
+    const height = Math.round((width * video.videoHeight) / video.videoWidth);
+    // Cambiar el tamaño de un canvas lo borra y reserva memoria otra vez: solo si cambió.
+    if (thumb.width !== width || thumb.height !== height) {
+      thumb.width = width;
+      thumb.height = height;
+    }
+    // createImageBitmap reduce el cuadro de la cámara fuera del hilo principal. Con
+    // drawImage(video) esa copia se hacía aquí, en medio de la detección, y en una laptop
+    // lenta le quitaba tiempo al dibujo de la mesa.
+    const bitmap = await createImageBitmap(video, { resizeWidth: width, resizeHeight: height, resizeQuality: 'low' });
+    thumbContext.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    const blob = await new Promise((resolve) => thumb.toBlob(resolve, 'image/jpeg', CONFIG.thumbnail.quality));
+    if (blob) channel.send('frame', { blob, width, height });
+  } catch {
+    // Si un cuadro no se pudo copiar (la cámara se cambió en ese momento), va el siguiente.
+  } finally {
+    app.sendingThumb = false;
+  }
 }
 
 // ---------- Dibujo ----------
