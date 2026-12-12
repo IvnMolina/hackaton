@@ -17,6 +17,7 @@ import { createOverlay } from './overlay.js';
 import { createSimulator } from './simulator.js';
 import * as calib from './calibration.js';
 import * as imagenes from '../carga-imagenes/imagenes.js';
+import * as modelos from '../carga-imagenes/modelos.js';
 
 const CAMERA_KEY = 'stark.camara';
 const simulated = new URLSearchParams(location.search).has('simulado');
@@ -62,6 +63,7 @@ const app = {
   lastThumb: 0,
   sendingThumb: false,
   plan: null, // imagen en el plano: { id, name, width, height }, o null para el plano de ejemplo
+  model: null, // modelo 3D en la mesa: { id, name, triangles }, o null si no hay
 };
 
 // Cada ventana de la mesa tiene su propia identidad. Si por error hay dos abiertas,
@@ -289,6 +291,42 @@ async function showOnPlan(image, { quiet = false } = {}) {
   else imagenes.setPlanId(null); // la quitaron desde otra ventana
 })();
 
+// ---------- Modelo 3D ----------
+// El operador manda el modelo ya procesado (ver carga-imagenes/modelos.js): la mesa solo
+// lo pasa a la tarjeta gráfica, así que no se frena mientras sigue las manos. Si esta
+// ventana se recarga, vuelve a poner el que estaba.
+
+let modelToken = 0;
+
+function showModel(model, { quiet = false } = {}) {
+  modelToken++;
+  if (!model) {
+    const had = app.model;
+    scene3d.setModel(null);
+    objects.setModel(false);
+    app.model = null;
+    if (!quiet && had) log(`Se quitó el modelo «${had.name}» de la mesa`);
+    return;
+  }
+  if (!(model.positions instanceof ArrayBuffer) || !(model.edges instanceof ArrayBuffer) || model.positions.byteLength % 36) {
+    return notify(`No pude mostrar el modelo «${model.name}»`);
+  }
+  scene3d.setModel({ positions: model.positions, edges: model.edges });
+  objects.setModel(true);
+  app.model = { id: model.id, name: model.name, triangles: model.triangles };
+  if (!quiet) log(`La mesa muestra el modelo «${model.name}» (${modelos.fmt(model.triangles)} triángulos)`);
+}
+
+(async () => {
+  const id = modelos.modelId();
+  if (!id) return;
+  const token = modelToken;
+  const model = await modelos.getModel(id).catch(() => null);
+  if (token !== modelToken) return;
+  if (model) showModel(model, { quiet: true });
+  else modelos.setModelId(null); // lo quitaron desde otra ventana
+})();
+
 // ---------- Mensajes y teclas ----------
 
 function onMessage(msg) {
@@ -317,6 +355,7 @@ function onMessage(msg) {
       return log('Objetos en su lugar inicial');
     case 'camera': return switchCamera(msg.deviceId);
     case 'plan': return showOnPlan(msg.image ?? null);
+    case 'model': return showModel(msg.model ?? null);
     case 'debug':
       app.debug = !app.debug;
       return;
@@ -396,6 +435,7 @@ function sendState() {
     fullscreen: Boolean(document.fullscreenElement),
     pinch: CONFIG.pinch,
     plan: app.plan,
+    model: app.model,
     hands: app.tracks.map((t) => {
       const g = byId.get(t.id);
       return {

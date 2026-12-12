@@ -5,6 +5,8 @@
 //   holders: ids de las manos que lo sostienen (0, 1 o 2).
 //   El plano además tiene w y h: cambian con la proporción de la imagen que muestre
 //   (ver setPanelAspect).
+//   El modelo 3D es un tercer objeto que solo existe mientras hay uno cargado
+//   (ver setModel). Su size es el radio de la esfera que lo contiene.
 //
 // Reglas (decididas por el equipo):
 //   - Pellizcar sobre un objeto lo agarra; separar los dedos lo suelta donde está.
@@ -23,6 +25,10 @@ const START = [
   { id: 'plano', kind: 'panel', name: 'el plano', x: 0.66, y: 0.3, w: 0.22, h: 0.14 },
 ];
 
+// Modelo 3D: aparece abajo al centro, cerca de la persona, sin tapar al cubo ni al plano.
+// size 0.08 ≈ 11 cm de radio con el EB-725W a 65"; con las dos manos se puede agrandar.
+const MODEL = { id: 'modelo', kind: 'model', name: 'el modelo', x: 0.5, y: 0.47, size: 0.08 };
+
 // Una imagen en el plano ocupa la misma área que el plano de ejemplo, con su proporción,
 // sin pasar de este largo por lado (0.36 ≈ 50 cm). Con las dos manos se puede agrandar.
 const PANEL = START.find((o) => o.id === 'plano');
@@ -39,7 +45,9 @@ function panelSize(aspect) {
 
 export function createObjects(getBounds) {
   let panel = { w: PANEL.w, h: PANEL.h };
-  let list = START.map(fresh);
+  let hasModel = false;
+  const startList = () => [...START, ...(hasModel ? [MODEL] : [])].map(fresh);
+  let list = startList();
 
   function fresh(o) {
     return { ...o, ...(o.id === PANEL.id ? panel : {}), angle: 0, scale: 1, holders: [], anchor: null };
@@ -47,7 +55,7 @@ export function createObjects(getBounds) {
 
   // Radio para agarrar, sin contar el margen.
   function radius(o) {
-    const base = o.kind === 'cube' ? o.size * 0.75 : Math.hypot(o.w, o.h) / 2;
+    const base = o.kind === 'cube' ? o.size * 0.75 : o.kind === 'model' ? o.size * 0.9 : Math.hypot(o.w, o.h) / 2;
     return base * o.scale;
   }
 
@@ -149,7 +157,15 @@ export function createObjects(getBounds) {
       }
     },
     reset() {
-      list = START.map(fresh);
+      list = startList();
+    },
+    // Pone (true) o quita (false) el modelo 3D. Al cambiar de modelo sigue siendo el mismo
+    // objeto: conserva dónde está, su giro y su tamaño.
+    setModel(on) {
+      const o = list.find((obj) => obj.id === MODEL.id);
+      if (on && !o) list.push(fresh(MODEL));
+      if (!on && o) list = list.filter((obj) => obj !== o);
+      hasModel = on;
     },
     // Ajusta el plano a la proporción (ancho ÷ alto) de la imagen que muestra; null lo
     // regresa al tamaño del plano de ejemplo. Conserva dónde está, su giro y su escala.
