@@ -119,6 +119,96 @@ Para probarlo sin preparar nada, usa los
 Mauser 98K en OBJ y STL, y su plano técnico en PNG. La
 [guía de uso](../documentacion/README.md) explica cada paso y cada gesto.
 
+## Cómo la construimos
+
+STARK nació en la hackatón de diciembre de 2026. La hizo un equipo de 4 personas en menos
+de dos días: del jueves 10 por la tarde a la entrega del sábado 12 a mediodía.
+
+### Las decisiones de partida
+
+- **Navegador y JavaScript, sin npm.** Así cualquiera del equipo puede correrla y
+  cambiarla sin instalar nada. Las librerías están guardadas en `aplicacion/vendor/`:
+  MediaPipe Tasks Vision 1.3.0 para las manos y Three.js 0.187.0 para el 3D. Se
+  comprobó que coincidieran con las sumas sha512 que publica npm.
+- **Funciona sin internet.** Por eso no usa fuentes externas: el texto va en Bahnschrift,
+  que viene con Windows.
+- **Todo corre en la ventana de la mesa.** La ventana del operador solo muestra el estado
+  y manda órdenes. Si en la presentación tapan la laptop con diapositivas, la mesa sigue
+  funcionando.
+- **Un servidor propio, `servidor.py`.** El servidor normal de Python a veces entrega en
+  Windows los `.js` como texto plano, y entonces el navegador no carga los módulos.
+- **Un proyector de tiro ultracorto pegado a la orilla de la mesa** y la webcam en un
+  tripié, mirando desde arriba.
+
+### Qué pasa en cada cuadro
+
+1. **Ver las manos.** MediaPipe Hand Landmarker encuentra 21 puntos por mano en la imagen
+   de la webcam. Corre en la tarjeta gráfica y, si no puede, en el procesador.
+2. **Llevarlas a la mesa.** La cámara y el proyector no ven la mesa igual. Una homografía
+   (una matriz de 3×3) convierte cada punto de la cámara en su punto de la imagen
+   proyectada. Para calcularla, la mesa pinta 4 marcas, una por una, y la cámara busca
+   la zona que más subió de brillo. Si falla, se marcan a mano con 4 clics.
+3. **Seguirlas.** Cada mano recibe un número fijo, «Mano 1» o «Mano 2», en lugar de
+   derecha e izquierda, porque con la cámara arriba MediaPipe las confunde. Sus puntos se
+   suavizan entre cuadros. Si MediaPipe pierde una mano menos de 250 ms, sigue siendo la
+   misma y no suelta lo que agarraba.
+4. **Decidir el gesto.** El pellizco se mide como la distancia entre pulgar e índice
+   dividida entre el largo de la palma, así no depende de qué tan lejos esté la mano.
+   Agarra por debajo de 0.25 y suelta por encima de 0.45: el hueco entre los dos evita
+   que el objeto parpadee entre agarrado y suelto. El giro es el ángulo de la línea que
+   va de la muñeca al nudillo del dedo medio, como una perilla.
+5. **Mover los objetos.** Al agarrar se guarda dónde estaban el objeto y la mano. Después,
+   el objeto es esa posición más lo que se movió la mano, así no salta aunque no lo
+   pellizques justo en el centro. El objeto sigue al centro de la palma y no al punto
+   del pellizco: al abrir los dedos ese punto se mueve y el objeto se deslizaba al
+   soltarlo. Con dos manos el objeto se mueve y cambia de tamaño, pero no gira.
+6. **Dibujar.** Three.js dibuja la mesa con una cámara ortográfica que mira desde arriba,
+   sobre fondo negro, porque en un proyector el negro es luz apagada. Los objetos suman
+   luz, como un holograma. En los modelos 3D, la superficie brilla más donde queda de
+   canto a la vista, para que hasta una pieza curva se lea. Encima va una capa 2D con la
+   retícula de cada mano: el aro sólido se cierra al juntar los dedos y agarra cuando
+   toca el aro punteado.
+7. **Avisar al operador.** La mesa le manda su estado unas 30 veces por segundo por
+   `BroadcastChannel`, junto con una imagen pequeña de la cámara.
+
+### Cómo nos organizamos
+
+| Cuándo | Qué se hizo |
+| --- | --- |
+| Jueves 10, tarde | Concepto y primera versión que funciona con cámara y manos |
+| Jueves 10, noche | Pruebas automáticas, notas para el equipo y lanzadores de doble clic |
+| Viernes 11, madrugada | Maqueta interactiva (`interfaz/`) para explicar el concepto |
+| Viernes 11, mañana | Pruebas del giro en los dos sentidos |
+| Viernes 11, tarde | Reorganización por áreas: interfaz, aplicación, carga de imágenes, cámara y pruebas |
+| Viernes 11, noche | Carga de modelos 3D STL y OBJ |
+| Sábado 12, mañana | Integración de los modelos 3D y documentación |
+
+- **Por áreas.** Cada área escribe solo en su carpeta (ver [AGENTS.md](../AGENTS.md)):
+  la interfaz de demostración, la aplicación de la mesa, la carga de imágenes y modelos,
+  la cámara con MediaPipe, y las pruebas.
+- **Una rama por tarea.** Cada tarea parte de `app-mesa` en su propia rama y su propio
+  `git worktree`, y entra a `app-mesa` por un pull request revisado.
+- **Con agentes de programación con IA (Claude).** Una persona coordina: asigna un área a
+  cada tarea, revisa los cambios y los integra. Los commits hechos así lo indican con
+  `Co-Authored-By`.
+
+### Cómo la probamos
+
+- **Modo simulado.** Unas manos falsas, manejadas con el mouse, entregan los mismos datos
+  que la cámara. El resto del código no distingue si las manos son reales o simuladas.
+- **Pruebas automáticas** (`pruebas/`). Manejan Edge o Chrome sin interfaz con el
+  protocolo de depuración del navegador:
+  - la calibración con una cámara girada, en espejo y con ruido;
+  - agarrar, mover, girar, soltar y hacer zoom con dos manos;
+  - el arranque con una cámara simulada: un canvas que «ve» la proyección;
+  - la carga de imágenes;
+  - la carga de modelos 3D, incluido que con 300,000 triángulos la mesa siga a más de
+    30 cuadros por segundo.
+- **Cuadro por cuadro.** `__stark.step(t)` avanza la mesa a mano, así el resultado de las
+  pruebas no depende de la velocidad de la computadora.
+- La cámara simulada no sustituye la prueba con una webcam real, con manos reales y con
+  el proyector.
+
 ## Hacia dónde puede crecer
 
 Estas son ideas **que todavía no están hechas**:
