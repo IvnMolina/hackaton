@@ -3,171 +3,89 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <meta name="theme-color" content="#ece9e6">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#000000">
   <title>STARK: vista previa del prototipo</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&display=swap" rel="stylesheet">
+  <link rel="preload" href="fuentes/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body data-mode="demo">
-  <a class="skip" href="#escena">Ir a la escena</a>
+<!-- El menú: un cielo de estrellas. Arriba, los accesos; abajo, estelas de luz que atraviesan
+     «Lo que percibe STARK». La escena se abre en su propia ventana. -->
+<body class="page-menu on-dark">
+  <canvas class="fondo" id="fondo" aria-hidden="true"></canvas>
 
   <header class="masthead">
     <div class="brand">
       <h1 class="wordmark">STARK</h1>
       <p class="badge">Manos simuladas</p>
     </div>
-    <p class="lede">Unas manos simuladas agarran, mueven, giran y agrandan un objeto proyectado. Mira la demo guiada o toma el control con el mouse.</p>
-    <div class="routes">
-      <div class="route-group" role="group" aria-label="Modo">
-        <button type="button" id="btn-demo" aria-pressed="true">Ver la demo</button>
-        <button type="button" id="btn-manual" aria-pressed="false">Probar con el mouse</button>
-      </div>
-      <p class="mode-status" id="mode-status">Modo actual: <strong>Demo guiada</strong></p>
-    </div>
+    <p class="lede">Unas manos simuladas agarran, mueven, giran y agrandan un objeto proyectado. La escena se abre en su propia ventana; desde aquí eliges qué se proyecta.</p>
   </header>
 
-  <main class="deck" id="escena" tabindex="-1">
-    <!-- El aparato: la escena y sus controles, en oscuro como la mesa con el proyector. -->
-    <section class="scene-col on-dark" aria-label="Escena">
-      <div class="toolbar">
-        <div class="view-switch" role="group" aria-label="Qué se ve en la escena">
-          <button type="button" data-view="proyector" aria-pressed="false"><span class="opt-title">Entorno virtual</span></button>
-          <button type="button" data-view="mesa" aria-pressed="true"><span class="opt-title">Fondo de cámara simulado</span></button>
-        </div>
-        <div class="image-actions">
-          <button type="button" class="btn" id="btn-gallery" aria-haspopup="dialog">Mis imágenes <span class="count" id="img-count" hidden></span></button>
-          <button type="button" class="btn btn-primary" id="btn-add">Agregar imágenes</button>
-        </div>
-      </div>
+  <main class="hub">
+    <nav class="menu" aria-label="Menú principal">
+      <!-- La escena: un enlace normal; menu.js la abre como ventana aparte (si el navegador no deja, se abre en otra pestaña). -->
+      <a class="tile tile-scene" id="btn-escena" href="escena.html" target="stark-escena" aria-labelledby="escena-titulo" aria-describedby="escena-desc escena-estado">
+        <span class="tile-body">
+          <span class="tile-title" id="escena-titulo">Abrir la escena</span>
+          <span class="tile-desc" id="escena-desc">La mesa con las manos simuladas, en su propia ventana: muévela a otra pantalla, agrándala o ponla en pantalla completa.</span>
+          <span class="tile-meta" id="escena-estado" data-state="closed">Cerrada</span>
+        </span>
+        <svg class="tile-art" viewBox="0 0 320 200" aria-hidden="true" focusable="false">
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path class="art-frame" d="M24 44V24h20M276 24h20v20M296 156v20h-20M44 176H24v-20"/>
+            <rect class="art-plane" x="176" y="58" width="92" height="58" rx="3"/>
+            <path class="art-plane" d="M188 87h68M198 87a7 7 0 1 0 14 0a7 7 0 1 0-14 0M232 87a7 7 0 1 0 14 0a7 7 0 1 0-14 0"/>
+            <path class="art-cube" d="M84 96l34-18 34 18v38l-34 18-34-18zM84 96l34 18 34-18M118 114v38"/>
+            <circle class="art-reticle" cx="118" cy="115" r="22"/>
+          </g>
+        </svg>
+      </a>
 
-      <div class="scene-wrap" id="scene-wrap">
-        <canvas id="scene" role="img" aria-label="Mesa vista desde arriba con una interfaz proyectada: unas manos agarran, mueven, giran y agrandan objetos."></canvas>
-        <p class="cam-tag" id="cam-tag" hidden>Solo lo que pinta el proyector: el negro es luz apagada.</p>
-      </div>
+      <button type="button" class="tile" id="btn-gallery" aria-haspopup="dialog" aria-labelledby="gal-titulo" aria-describedby="gal-desc gal-foot">
+        <span class="tile-body">
+          <span class="tile-title" id="gal-titulo">Mis imágenes <span class="count" id="img-count" hidden></span></span>
+          <span class="tile-desc" id="gal-desc">Elige qué se proyecta en el plano: tus fotos o planos y los planos incluidos.</span>
+          <span class="tile-foot tile-plan" id="gal-foot">
+            <img class="plan-thumb" id="plan-thumb" alt="" width="48" height="30">
+            <span>En el plano: <span id="plan-name">Plano de ejemplo</span></span>
+          </span>
+        </span>
+      </button>
 
-      <div class="cue" id="cue" data-stage="demo">
-        <div class="cue-text">
-          <p class="cue-state" id="cue-eyebrow"></p>
-          <div class="cue-lines"><p class="cue-main" id="caption"></p></div>
-          <div class="cue-lines"><p class="cue-sub" id="cue-sub"></p></div>
-        </div>
-        <div class="cue-foot">
-          <p class="note" id="manual-note" hidden>Con el mouse solo tienes una mano: el zoom con dos manos se ve en la demo.</p>
-          <p class="note" id="rotation-hint" hidden></p>
-        </div>
-      </div>
+      <button type="button" class="tile" id="btn-add" aria-labelledby="add-titulo" aria-describedby="add-desc add-foot">
+        <span class="tile-body">
+          <span class="tile-title" id="add-titulo">Agregar imágenes</span>
+          <span class="tile-desc" id="add-desc">PNG, JPG, WebP, GIF o SVG<span class="if-mouse">; también puedes soltarlas en esta página</span>.</span>
+          <span class="tile-foot" id="add-foot">Se guardan solo en este navegador</span>
+        </span>
+      </button>
 
-      <div class="transport" role="group" aria-label="Controles de la demo">
-        <div class="transport-btns">
-          <button type="button" id="btn-play" class="btn">Pausar</button>
-          <button type="button" id="btn-restart" class="btn">Reiniciar</button>
-        </div>
-        <ol class="timeline" id="timeline" aria-label="Capítulos de la demo"></ol>
+      <a class="tile" id="btn-app" href="../aplicacion/operador.html" target="_blank" rel="noopener" aria-labelledby="app-titulo" aria-describedby="app-desc app-foot">
+        <span class="tile-body">
+          <span class="tile-title" id="app-titulo">App principal</span>
+          <span class="tile-desc" id="app-desc">La aplicación real de STARK, con la cámara y el proyector.</span>
+          <span class="tile-foot" id="app-foot">Se abre en otra pestaña</span>
+        </span>
+      </a>
+    </nav>
+
+    <!-- Dos racimos de esferas, uno por mano, dentro de las estelas: laten según lo que pasa en la escena.
+         Decorativo; el texto de abajo dice lo mismo. -->
+    <section class="mind" aria-labelledby="mind-title">
+      <div class="mind-bar">
+        <h2 class="rail-title" id="mind-title">Lo que percibe STARK</h2>
+        <p class="mind-note" id="mind-note">Abre la escena para ver cómo reacciona a cada mano.</p>
+      </div>
+      <canvas class="mind-canvas" id="mind" aria-hidden="true"></canvas>
+      <div class="mind-hands">
+        <p><span class="mind-side">Mano izquierda</span> <span class="mind-state" id="mind-L">No detectada</span></p>
+        <p><span class="mind-side">Mano derecha</span> <span class="mind-state" id="mind-R">No detectada</span></p>
       </div>
     </section>
-
-    <div class="rail-col">
-    <aside class="rail" aria-label="Percepción y detalles">
-      <!-- Dos racimos de esferas, uno por mano: laten según lo que STARK detecta. Decorativo; el texto de abajo dice lo mismo. -->
-      <section class="mind" aria-labelledby="mind-title">
-        <h2 class="rail-title" id="mind-title">Lo que percibe STARK</h2>
-        <canvas class="mind-canvas" id="mind" aria-hidden="true"></canvas>
-        <div class="mind-hands">
-          <p><span class="mind-side">Mano izquierda</span> <span class="mind-state" id="mind-L">No detectada</span></p>
-          <p><span class="mind-side">Mano derecha</span> <span class="mind-state" id="mind-R">No detectada</span></p>
-        </div>
-      </section>
-
-      <section class="rail-block plan-block" aria-labelledby="plan-title">
-        <div class="plan-head">
-          <h2 class="rail-title" id="plan-title">En el plano</h2>
-          <button type="button" class="btn btn-small" id="btn-plan-change" aria-haspopup="dialog" aria-describedby="plan-title plan-name">Cambiar</button>
-        </div>
-        <div class="plan-now">
-          <img class="plan-thumb" id="plan-thumb" alt="" width="96" height="60">
-          <div class="plan-text">
-            <p class="opt-title" id="plan-name">Plano de ejemplo</p>
-            <p class="opt-desc">Lo que el proyector pinta sobre el plano</p>
-          </div>
-        </div>
-      </section>
-
-      <details class="details">
-        <summary>
-          <span class="rail-title">Gestos</span>
-          <span class="chev" aria-hidden="true"></span>
-        </summary>
-        <section class="gestures" id="gestures" aria-label="Gestos">
-          <p class="gestures-lead">Todo ocurre sobre la mesa: los objetos se mueven en su superficie, giran y cambian de tamaño.</p>
-          <ul>
-            <li data-gesture="seleccion" class="is-decided">
-              <h3>Selección</h3>
-              <p>Junta índice y pulgar sobre un objeto proyectado para agarrarlo y moverlo.</p>
-              <p class="status">El umbral del pellizco se calibra con la cámara real.</p>
-            </li>
-            <li data-gesture="liberacion" class="is-decided">
-              <h3>Liberación</h3>
-              <p>Separa índice y pulgar para soltar el objeto donde está.</p>
-              <p class="status">Decidido: suelta al pasar un umbral de separación, más abierto que el de agarre para que no parpadee.</p>
-            </li>
-            <li data-gesture="escalado" class="is-decided">
-              <h3>Escalado</h3>
-              <p>Pellizca un plano con las dos manos y sepáralas o acércalas.</p>
-              <p class="status">Decidido: solo con las dos manos pellizcando.</p>
-            </li>
-            <li data-gesture="rotacion" class="is-decided">
-              <h3>Rotación</h3>
-              <p>Gira la mano sobre la mesa como una perilla mientras sostienes el objeto.</p>
-              <p class="status">Decidido: solo mientras el objeto está agarrado.</p>
-            </li>
-          </ul>
-        </section>
-      </details>
-
-      <details class="details" id="sim-details">
-        <summary>
-          <span class="rail-title">Detalles de la simulación</span>
-          <span class="chev" aria-hidden="true"></span>
-        </summary>
-        <div class="details-body">
-          <p class="details-note">Lo que entrega cada módulo en este momento. Es un ejemplo ilustrativo: el formato de datos entre módulos todavía no está acordado.</p>
-          <ol class="modules">
-            <li>
-              <h3>Vision</h3>
-              <p class="role">Ve las manos desde arriba</p>
-              <p class="val" id="v-vision"></p>
-            </li>
-            <li>
-              <h3>Motion</h3>
-              <p class="role">Sigue y suaviza el movimiento</p>
-              <p class="val" id="v-motion"></p>
-            </li>
-            <li>
-              <h3>Gesture</h3>
-              <p class="role">Identifica gestos</p>
-              <p class="val" id="v-gesture"></p>
-            </li>
-            <li>
-              <h3>3D</h3>
-              <p class="role">Mueve y dibuja lo proyectado</p>
-              <p class="val" id="v-3d"></p>
-            </li>
-            <li>
-              <h3>Interface</h3>
-              <p class="role">Avisa al usuario</p>
-              <p class="val" id="v-ui"></p>
-            </li>
-          </ol>
-        </div>
-      </details>
-    </aside>
-    </div>
   </main>
 
-  <!-- Avisos para lectores de pantalla: solo cambios significativos, nunca valores por cuadro. -->
+  <!-- Avisos para lectores de pantalla: solo cambios significativos. -->
   <p class="sr-only" id="sr-status" role="status" aria-live="polite" aria-atomic="true"></p>
 
   <input type="file" id="g-file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" multiple hidden>
@@ -197,6 +115,7 @@
           <h3 class="g-d-name" id="g-d-name" tabindex="-1"></h3>
           <p class="g-d-kind" id="g-d-kind"></p>
           <p class="g-d-note" id="g-d-note"></p>
+          <p class="g-d-error" id="g-d-error" role="alert" hidden></p>
           <div class="g-d-actions">
             <button type="button" class="btn btn-primary" id="g-d-project">Proyectar en el plano</button>
             <button type="button" class="btn" id="g-d-back">Volver</button>
@@ -209,7 +128,8 @@
     <p class="g-hint" id="g-hint"></p>
   </dialog>
 
-  <script src="app.js"></script>
+  <script src="fondo.js"></script>
+  <script src="menu.js"></script>
   <script src="brain.js"></script>
   <script src="gallery.js"></script>
 </body>

@@ -4,7 +4,8 @@
   Las imágenes que agregas se guardan solo en este navegador (IndexedDB): no se suben a ningún lado
   y siguen ahí al recargar. Si el navegador no deja guardar, viven solo en la pestaña y se avisa.
   El cubo aparece como tarjeta, pero no se reemplaza: la demo lo necesita para agarrar, mover y girar.
-  Habla con app.js solo por el evento «stark:plan»; no toca la simulación.
+  Avisa lo elegido con el evento «stark:plan»; menu.js lo lleva a la ventana de la escena (app.js).
+  No toca la simulación.
 */
 (() => {
   'use strict';
@@ -32,6 +33,8 @@
   const dProject = $('g-d-project');
   const dBack = $('g-d-back');
   const dRemove = $('g-d-remove');
+  const dError = $('g-d-error');
+  const REMOVE_TEXT = dRemove.textContent;
   const railThumb = $('plan-thumb');
   const railName = $('plan-name');
   const viewBtns = [...dlg.querySelectorAll('[data-gview]')];
@@ -592,6 +595,9 @@
     dProject.disabled = active;
     dProject.textContent = active ? 'Ya está en el plano' : 'Proyectar en el plano';
     dRemove.hidden = it.kind !== 'carga';
+    dRemove.disabled = false;
+    dRemove.textContent = REMOVE_TEXT;
+    dError.hidden = true;
     spiralEl.inert = true;
     listEl.inert = true;
     peek.hidden = true;
@@ -639,25 +645,51 @@
     emitPlan(it);     // app.js lo anuncia; la ventana ya está cerrada, así que el aviso se oye
   });
   dBack.addEventListener('click', () => closeDetail());
-  dRemove.addEventListener('click', () => {
+  // Primero se borra del navegador y solo después se quita de la lista. Si el borrado falla, la imagen
+  // se queda (volvería a aparecer al recargar), se avisa y el botón ofrece reintentar.
+  let removing = false;
+  dRemove.addEventListener('click', async () => {
     const it = detailItem;
-    if (!it || it.kind !== 'carga') return;
+    if (!it || it.kind !== 'carga' || removing) return;
+    if (persist) {
+      removing = true;
+      dRemove.disabled = true;
+      dRemove.textContent = 'Quitando…';
+      dError.hidden = true;
+      let saved = true;
+      try { await store('readwrite', (s) => s.delete(it.id)); } catch { saved = false; }
+      removing = false;
+      dRemove.disabled = false;
+      if (!saved) {
+        const text = `No se pudo quitar «${it.name}» de este navegador: sigue guardada y volvería a aparecer al recargar. Vuelve a intentarlo.`;
+        // Si mientras tanto se volvió a la lista o se abrió otra imagen, el aviso va a la línea de estado.
+        if (detailItem === it) {
+          dRemove.textContent = 'Reintentar';
+          dError.textContent = text;
+          dError.hidden = false;
+          dRemove.focus();
+        } else say(text);
+        return;
+      }
+      if (detailItem === it) dRemove.textContent = REMOVE_TEXT;
+    }
     const i = items.indexOf(it);
+    if (i < 0) return;
     items.splice(i, 1);
     URL.revokeObjectURL(it.thumb);
-    if (persist) store('readwrite', (s) => s.delete(it.id)).catch(() => {});
     let text = `Quitaste «${it.name}» de tus imágenes.`;
     if (activeId === it.id) {
       setActive('ejemplo');
       emitPlan(byId('ejemplo'));
       text += ' En el plano vuelve el plano de ejemplo.';
     }
-    detailItem = null;
-    closeDetail(false);
+    // Si mientras tanto se abrió otra imagen, esa se deja abierta.
+    const wasOpen = detailItem === it;
+    if (wasOpen) { detailItem = null; closeDetail(false); }
     render();
     updateCount();
     say(text);
-    focusItem(Math.min(i, items.length - 1));
+    if (wasOpen) focusItem(Math.min(i, items.length - 1));
   });
 
   // ---------- Abrir, cerrar ----------
@@ -673,7 +705,9 @@
     setView(view);
     const fresh = !dlg.open;
     if (fresh) {
-      if (focusIndex == null && !uploads().length && !msgEl.textContent) say('Todavía no agregas imágenes. Usa «Agregar imágenes» o suéltalas aquí; mientras, están los planos incluidos.');
+      if (focusIndex == null && !uploads().length && !msgEl.textContent) say(coarse.matches
+        ? 'Todavía no agregas imágenes. Usa «Agregar imágenes»; mientras, están los planos incluidos.'
+        : 'Todavía no agregas imágenes. Usa «Agregar imágenes» o suéltalas aquí; mientras, están los planos incluidos.');
       dlg.showModal();
     }
     const i = focusIndex ?? activeIndexFor();

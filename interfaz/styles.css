@@ -1,9 +1,22 @@
 /*
-  STARK: página clara, como papel bajo la luz; la escena es el aparato (oscuro, como la mesa con el proyector).
-  Lo único llamativo: «Lo que percibe STARK», dos racimos de esferas que reaccionan a cada mano (brain.js).
+  STARK: dos ventanas.
+  - El menú (index.html): página clara, como papel bajo la luz. Cuatro accesos grandes y, al lado,
+    «Lo que percibe STARK», dos racimos de esferas que reaccionan a cada mano (brain.js).
+  - La escena (escena.html): el aparato, oscuro como la mesa con el proyector, ocupando toda la ventana.
   Una sola familia (Bricolage Grotesque): el ancho y el tamaño óptico hacen el trabajo de una segunda.
   Color de agarre (ámbar en lo oscuro, ocre en el papel) = SOLO agarre activo.
 */
+
+/* La fuente va en la carpeta (licencia OFL en fuentes/OFL.txt): la maqueta funciona sin internet.
+   Es el subconjunto latino, que cubre el español (acentos, ñ, ¿¡, «»). */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  src: url("fuentes/bricolage-grotesque.woff2") format("woff2");
+}
 
 :root {
   /* Papel */
@@ -86,6 +99,8 @@ button { font: inherit; color: inherit; }
 
 .sr-only {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
@@ -93,28 +108,11 @@ button { font: inherit; color: inherit; }
   white-space: nowrap;
 }
 
-.skip {
-  position: absolute;
-  left: var(--sp-4);
-  top: -80px;
-  z-index: 10;
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
-  padding: 0 var(--sp-4);
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: 999px;
-  text-decoration: none;
-  font-weight: 600;
-}
-.skip:focus { top: var(--sp-3); }
-
 /* ---------- Cabecera ---------- */
 
 .masthead {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--sp-6);
   padding: var(--sp-5) var(--sp-6) var(--sp-4);
@@ -153,7 +151,7 @@ button { font: inherit; color: inherit; }
   max-width: 50ch;
 }
 
-.routes { display: grid; gap: var(--sp-2); justify-items: end; }
+
 
 .route-group {
   display: flex;
@@ -190,42 +188,247 @@ button { font: inherit; color: inherit; }
 }
 .mode-status strong { color: var(--ink); font-weight: 700; }
 
-/* ---------- Cuerpo ---------- */
+/* ---------- Menú (index.html): cielo de estrellas, accesos arriba, estelas abajo ---------- */
 
-.deck {
+html:has(> body.page-menu) { background: #000; }
+.page-menu { position: relative; background: #000; }
+
+/* Estrellas y estelas (fondo.js): detrás de todo, a lo largo de toda la página. */
+.fondo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.page-menu .masthead, .page-menu .hub { position: relative; z-index: 1; }
+
+.hub {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--rail-w);
-  gap: var(--sp-6);
-  padding: var(--sp-2) var(--sp-6) var(--sp-6);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--sp-5);
+  padding: var(--sp-2) var(--sp-6) var(--sp-5);
   min-height: 0;
 }
-.deck:focus { outline: none; }
 
-/* El aparato: barra, escena, instrucción y controles. */
-.scene-col {
+/* Los cuatro accesos en una fila, como las columnas de un pie de página; la escena, más ancha. */
+.menu {
   display: grid;
-  grid-template-rows: auto minmax(var(--scene-min), 1fr) auto auto;
+  grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr));
   gap: var(--sp-3);
-  min-height: 0;
   min-width: 0;
-  padding: 12px 14px 14px;
-  background: var(--device);
-  border-radius: 22px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 36px 70px -36px rgba(18, 26, 43, 0.75);
-  container: stage / inline-size;
 }
 
-/* ---------- Barra de la escena: vista e imágenes ---------- */
+.tile {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 200px;
+  padding: var(--sp-5);
+  border: 1px solid rgba(238, 241, 247, 0.16);
+  border-radius: 18px;
+  background: rgba(6, 9, 16, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.tile:hover { background: rgba(22, 28, 44, 0.78); border-color: rgba(238, 241, 247, 0.4); }
+.tile:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
-.toolbar {
+.tile-body { flex: 1; display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+.tile-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: var(--sp-2);
+  font: 800 clamp(1.4rem, 0.85rem + 1vw, 2rem) / 0.98 var(--font);
+  font-stretch: 75%;
+  letter-spacing: -0.005em;
+}
+.tile-title .count { margin-left: 0; font-stretch: 100%; }
+.tile-desc { max-width: 40ch; font-size: 0.875rem; color: var(--ink-2); line-height: 1.45; }
+/* Lo que pasa ahora con cada acceso, al pie. */
+.tile-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: auto;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.tile-foot[hidden] { display: none; }
+.tile-plan .plan-thumb { width: 48px; height: 30px; border-radius: 5px; }
+
+/* Sin la aplicación al lado (por ejemplo, publicada sola): se ve, pero no lleva a ningún lado. */
+.tile.is-unavailable { cursor: default; border-style: dashed; }
+.tile.is-unavailable:hover { background: rgba(6, 9, 16, 0.62); border-color: rgba(238, 241, 247, 0.16); }
+.tile.is-unavailable .tile-title { color: var(--ink-2); }
+
+/* La escena: el acceso principal, con un borde de los colores de las estelas. */
+.tile-scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(110px, 0.55fr);
+  gap: var(--sp-4);
+  border-color: transparent;
+  background:
+    linear-gradient(#05070c, #05070c) padding-box,
+    linear-gradient(100deg, #3f5cff, #22c4ff 28%, #2ee08a 48%, #ff4048 74%, #ff8028) border-box;
+}
+.tile-scene:hover {
+  border-color: transparent;
+  background:
+    linear-gradient(#141a29, #141a29) padding-box,
+    linear-gradient(100deg, #3f5cff, #22c4ff 28%, #2ee08a 48%, #ff4048 74%, #ff8028) border-box;
+}
+.tile-scene .tile-title { font-size: clamp(2rem, 1rem + 2.1vw, 3.25rem); }
+
+.tile-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: auto;
+  padding-top: var(--sp-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.tile-meta::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.tile-meta[data-state="open"] { color: var(--ink); }
+.tile-meta[data-state="open"]::before { background: #4fd2a0; box-shadow: 0 0 10px #4fd2a0; }
+.tile-meta[data-state="opening"]::before { background: var(--ink-2); }
+.tile-meta[data-state="error"] { color: var(--ink); }
+.tile-meta[data-state="error"]::before { flex: none; background: #ff6b6b; box-shadow: 0 0 10px #ff6b6b; }
+
+/* La mesa vista desde arriba, en líneas: marco, cubo y plano. */
+.tile-art { width: 100%; height: 100%; max-height: 170px; align-self: center; }
+.tile-art .art-frame { stroke: rgba(238, 241, 247, 0.35); stroke-width: 2; }
+.tile-art .art-plane { stroke: rgba(134, 196, 214, 0.85); stroke-width: 1.6; }
+.tile-art .art-cube { stroke: rgba(134, 196, 214, 0.95); stroke-width: 2; }
+.tile-art .art-reticle { stroke: rgba(238, 241, 247, 0.4); stroke-width: 1.5; stroke-dasharray: 3 6; }
+
+/* Soltar archivos solo tiene sentido con mouse. */
+@media (pointer: coarse) { .if-mouse { display: none; } }
+
+/* Lo que percibe STARK: al centro de las estelas. La línea de arriba separa los accesos del dibujo,
+   como en un pie de página. */
+.page-menu .mind {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  min-height: 320px;
+  padding-top: var(--sp-3);
+  border-top: 1px solid rgba(238, 241, 247, 0.18);
+}
+.mind-bar {
+  justify-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-2) var(--sp-4);
 }
+.mind-note { font-size: var(--fs-small); color: var(--ink-2); }
+.mind-note[hidden] { display: none; }
+.page-menu .mind-canvas {
+  align-self: center;
+  width: min(560px, 100%);
+  height: clamp(180px, 30vh, 280px);
+  margin: var(--sp-3) 0;
+}
+/* Los nombres de las manos van sobre las estelas: con fondo, para que se lean. */
+.page-menu .mind-hands { width: min(560px, 100%); padding: 0 6%; gap: var(--sp-3); }
+.page-menu .mind-hands p {
+  justify-self: center;
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.7);
+}
+
+/* ---------- La escena (escena.html): la mesa ocupa todo lo que se pueda ---------- */
+
+html:has(> body.page-escena) { background: var(--device); }
+.page-escena { display: block; background: var(--device); }
+
+.escena {
+  display: grid;
+  grid-template-rows: auto minmax(var(--scene-min), 1fr) auto;
+  gap: var(--sp-3);
+  min-height: 100dvh;
+  padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  container: stage / inline-size;
+}
+
+.escena-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+.escena-mark {
+  font: 800 1.75rem / 1 var(--font);
+  font-stretch: 75%;
+  letter-spacing: -0.01em;
+}
+.escena-modes { display: flex; align-items: center; gap: var(--sp-3); }
+.escena-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-left: auto; }
+
+/* En lo oscuro, el modo elegido es claro con letra oscura. */
+.page-escena .route-group button:hover { background: rgba(238, 241, 247, 0.08); }
+.page-escena .route-group button[aria-pressed="true"] { background: var(--ink); color: var(--device); }
+
+.btn-link { display: inline-flex; align-items: center; color: var(--ink); text-decoration: none; }
+
+.stage { position: relative; min-height: 0; }
+.stage .scene-wrap { position: absolute; inset: 0; }
+
+/* Gestos y detalles: encima de la escena; la escena no cambia de tamaño al abrirlos. */
+.drawer {
+  position: absolute;
+  top: var(--sp-3);
+  right: var(--sp-3);
+  bottom: var(--sp-3);
+  z-index: 3;
+  width: min(380px, calc(100% - 2 * var(--sp-3)));
+  overflow-y: auto;
+  padding: 0 var(--sp-5) var(--sp-4);
+  background: rgba(12, 19, 34, 0.95);
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.drawer[hidden] { display: none; }
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  min-height: 60px;
+}
+.drawer-head .rail-title:focus { outline: none; }
+
+.escena-bottom { display: grid; gap: var(--sp-3); }
+
+/* ---------- Vista de la escena ---------- */
 
 .view-switch {
   display: grid;
@@ -237,7 +440,7 @@ button { font: inherit; color: inherit; }
   border-radius: 999px;
 }
 .view-switch button {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 var(--sp-4);
   background: transparent;
   border: 0;
@@ -251,8 +454,6 @@ button { font: inherit; color: inherit; }
 }
 .view-switch button:hover { color: var(--ink); background: rgba(238, 241, 247, 0.08); }
 .view-switch button[aria-pressed="true"] { background: var(--ink); color: var(--device); cursor: default; }
-
-.image-actions { display: flex; gap: var(--sp-2); }
 
 .count {
   display: inline-grid;
@@ -269,15 +470,6 @@ button { font: inherit; color: inherit; }
   line-height: 1;
 }
 .count[hidden] { display: none; }
-
-/* Si la barra no cabe en una línea: la vista arriba, las imágenes abajo, cada una a todo lo ancho. */
-@container stage (max-width: 640px) {
-  .toolbar { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .view-switch { grid-auto-columns: minmax(0, 1fr); border-radius: 22px; }
-  .view-switch button { padding: 4px var(--sp-2); min-height: 44px; }
-  .image-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .image-actions .btn { padding: 0 var(--sp-2); }
-}
 
 /* ---------- Escena ---------- */
 
@@ -317,6 +509,47 @@ button { font: inherit; color: inherit; }
 }
 .cam-tag[hidden] { display: none; }
 
+/* Modo manual sin rueda: guía de teclas a la izquierda y botones a la derecha, encima de la escena.
+   Los huecos dejan pasar el puntero a la escena. */
+.manual-bar {
+  position: absolute;
+  z-index: 1;
+  left: var(--sp-3);
+  right: var(--sp-3);
+  bottom: var(--sp-3);
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  pointer-events: none;
+}
+.manual-bar[hidden], .manual-keys[hidden] { display: none; }
+.manual-keys {
+  max-width: 46ch;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.78);
+  font-size: var(--fs-small);
+  color: var(--ink);
+}
+.manual-pad {
+  display: flex;
+  gap: var(--sp-1);
+  margin-left: auto;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  pointer-events: auto;
+}
+.manual-pad .pad-btn { display: inline-flex; align-items: center; justify-content: center; border-color: transparent; }
+.manual-pad .pad-btn:hover:not(:disabled) { border-color: var(--line-strong); }
+/* «Agarrar» y «Soltar» ocupan lo mismo: los botones de giro no se corren al cambiar. */
+.manual-pad #btn-grab { min-width: 6.5rem; }
+.manual-pad .pad-icon { width: var(--tap); padding: 0; }
+/* La escena enfocada con el teclado: el contorno va por dentro, el marco recorta lo de afuera. */
+#scene:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
+
 /* ---------- Instrucción ---------- */
 
 /* Las notas del modo manual van a la derecha. La columna existe también en la demo (vacía):
@@ -353,12 +586,7 @@ button { font: inherit; color: inherit; }
 .cue-lines { display: grid; }
 .cue-lines > * { grid-area: 1 / 1; }
 .cue-sizer { visibility: hidden; pointer-events: none; }
-/* En escritorio se reservan las frases de ambos modos: cambiar de modo no cambia el alto de la escena.
-   En móvil la escena tiene alto propio, así que cada modo reserva solo lo suyo. */
-@media (max-width: 959px) {
-  body[data-mode="demo"] .cue-sizer[data-for="manual"],
-  body[data-mode="manual"] .cue-sizer[data-for="demo"] { display: none; }
-}
+/* Se reservan las frases de los dos modos: cambiar de modo no cambia el alto de la escena. */
 
 .cue-main {
   font-size: var(--fs-cue);
@@ -383,7 +611,8 @@ button { font: inherit; color: inherit; }
   line-height: 1.45;
   color: var(--ink-2);
 }
-.note[hidden] { display: none; }
+/* Ocultas, pero con su lugar: así la instrucción mide lo mismo en la demo y en el modo manual. */
+.note[hidden] { display: block; visibility: hidden; }
 
 @keyframes cue-in {
   from { opacity: 0; transform: translateY(6px); }
@@ -485,38 +714,17 @@ button { font: inherit; color: inherit; }
 }
 .timeline button[aria-current="step"] .num { color: var(--ink); }
 
-/* ---------- Riel: percepción, plano, gestos, detalles (sobre el papel) ---------- */
-
-/* El riel flota en su columna: abrir un desplegable no agranda la fila ni cambia el alto de la escena;
-   si no cabe, se desplaza por dentro. */
-.rail-col { position: relative; min-height: 0; }
-
-.rail {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  max-height: 100%;
-  overflow-y: auto;
-  display: grid;
-  align-content: start;
-  padding: 6px 8px 8px 6px;   /* deja ver el anillo de foco */
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
-}
+/* ---------- Títulos y «Lo que percibe STARK» ---------- */
 
 .rail-title {
   font-size: var(--fs-title);
   font-weight: 700;
 }
 
-/* Lo que percibe STARK */
-.mind { padding-bottom: var(--sp-4); }
 .mind-canvas {
   display: block;
   width: 100%;
   height: 156px;
-  margin: var(--sp-2) 0 var(--sp-1);
 }
 .mind-hands {
   display: grid;
@@ -540,28 +748,19 @@ button { font: inherit; color: inherit; }
   background: var(--line-strong);
 }
 .mind-state[data-state="on"]::before,
-.mind-state[data-state="pinch"]::before { background: #3f5fe0; }
+.mind-state[data-state="pinch"]::before { background: #5c7cff; }
 .mind-state[data-state="hold"] { color: var(--grab); }
 .mind-state[data-state="hold"]::before { background: var(--grab); }
 
-.rail-block { padding: var(--sp-4) 0; border-top: 1px solid var(--line); }
-
-/* Lo que se proyecta en el plano */
-.plan-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-2); }
-.plan-now { display: flex; align-items: center; gap: var(--sp-3); }
+/* Miniatura de lo que está en el plano */
 .plan-thumb {
   flex: none;
-  width: 96px;
-  height: 60px;
   border-radius: 8px;
   background: var(--sheet);
   object-fit: contain;
 }
 .plan-thumb[data-kind="carga"] { object-fit: cover; }
-.plan-text { min-width: 0; }
 .opt-title { font-weight: 600; }
-.plan-text .opt-title { overflow-wrap: anywhere; line-height: 1.3; }
-.opt-desc { font-size: var(--fs-small); color: var(--ink-2); line-height: 1.4; }
 
 /* Desplegables */
 
@@ -687,42 +886,30 @@ button { font: inherit; color: inherit; }
 }
 .drop-veil[hidden] { display: none; }
 
-/* ---------- Escritorio estrecho ---------- */
+/* ---------- Menú: pantallas medianas y bajas ---------- */
 
+/* Sin lugar para cuatro en fila: la escena arriba, las otras tres debajo. */
 @media (max-width: 1180px) {
-  :root { --rail-w: 290px; }
-  .masthead { grid-template-columns: auto minmax(0, 1fr); }
-  .routes { grid-column: 1 / -1; justify-items: start; }
-  .mode-status { padding-left: var(--sp-3); }
-  /* Aquí no caben dos columnas: las notas del modo manual pasan debajo de la frase. */
-  .cue { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
-  .cue-foot { padding-top: 0; }
-  body[data-mode="demo"] .cue-foot { display: none; }
+  .menu { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile-scene { grid-column: 1 / -1; min-height: 0; }
+  .tile { min-height: 170px; padding: var(--sp-4) var(--sp-5); }
 }
 
-/* Escritorio bajo (portátiles con zoom, 1366×657, 1536×730): cabecera en una línea para dar alto a la escena. */
+/* Escritorio bajo (portátiles con zoom, 1366×657): cabecera en una línea, accesos a su medida. */
 @media (min-width: 960px) and (max-height: 820px) {
-  :root { --scene-min: 280px; --fs-mark: 3.25rem; --fs-cue: clamp(1.25rem, 0.8rem + 0.9vw, 1.75rem); }
+  :root { --fs-mark: 3.25rem; }
   .masthead { padding: var(--sp-4) var(--sp-6) var(--sp-3); gap: var(--sp-5); }
   .brand { grid-auto-flow: column; align-items: center; gap: var(--sp-4); }
-  .deck { padding-bottom: var(--sp-5); }
-  .mind-canvas { height: 132px; }
-}
-@media (min-width: 960px) and (max-width: 1180px) and (max-height: 820px) {
-  .masthead { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .lede { display: none; }   /* la insignia «Manos simuladas» sigue diciendo lo esencial */
-  .routes { grid-column: 3; justify-items: end; }
+  .hub { gap: var(--sp-4); padding-bottom: var(--sp-4); }
+  .tile { min-height: 0; }
+  .page-menu .mind { min-height: 260px; }
+  .page-menu .mind-canvas { height: clamp(150px, 26vh, 220px); }
 }
 
-/* ---------- Móvil y tableta: marca, acciones, escena, instrucción, percepción, detalles ---------- */
+/* ---------- Menú: móvil y tableta ---------- */
 
 @media (max-width: 959px) {
-  body {
-    display: block;
-    height: auto;
-    min-height: 100dvh;
-  }
-
+  body { display: block; min-height: 100dvh; }
   .masthead {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--sp-3);
@@ -731,29 +918,68 @@ button { font: inherit; color: inherit; }
   /* Si no cabe al lado de la marca, la insignia baja en vez de partirse. */
   .brand { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); }
   .badge { white-space: nowrap; }
-  .routes { justify-items: stretch; }
+
+  .hub { padding: 0 var(--sp-4) var(--sp-5); }
+  .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile-scene { grid-column: 1 / -1; }
+  .tile { min-height: 150px; }
+  .page-menu .mind { min-height: 380px; }
+}
+@media (max-width: 560px) {
+  .menu { grid-template-columns: minmax(0, 1fr); }
+  .tile { min-height: 0; }
+  .tile-scene { grid-template-columns: minmax(0, 1fr); padding: var(--sp-5); }
+  .tile-art { display: none; }
+  .page-menu .mind-canvas { height: 200px; }
+}
+
+/* ---------- Escena: según el ancho de la ventana ---------- */
+
+/* El estado del modo ya se ve en el botón elegido; el texto aparece si sobra lugar. */
+@container stage (max-width: 1499px) {
+  .page-escena .mode-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Sin lugar para dos columnas: las notas del modo manual pasan debajo de la frase. */
+@container stage (max-width: 760px) {
+  .cue { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+  .cue-foot { padding-top: 0; }
+}
+
+/* Ventana angosta (teléfono): marca y «Menú» arriba; modos, vista y herramientas, cada uno a todo lo ancho. */
+@container stage (max-width: 640px) {
+  .escena-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "mark menu" "modes modes" "view view" "det full";
+  }
+  .escena-modes, .escena-tools { display: contents; }
+  .escena-mark { grid-area: mark; font-size: 1.5rem; }
+  #btn-menu { grid-area: menu; justify-self: end; min-width: 6rem; justify-content: center; }
+  .escena-top .route-group { grid-area: modes; }
+  .escena-top .view-switch { grid-area: view; }
+  #btn-detalles { grid-area: det; }
+  #btn-pantalla { grid-area: full; }
+  .escena-top:has(#btn-pantalla[hidden]) #btn-detalles { grid-column: 1 / -1; }
+  /* Aquí la escena ya está en su alto mínimo y la página se desplaza: cada modo reserva solo lo suyo. */
+  body[data-mode="demo"] .cue-sizer[data-for="manual"],
+  body[data-mode="manual"] .cue-sizer[data-for="demo"] { display: none; }
+  body[data-mode="demo"] .cue-foot { display: none; }
   /* Columnas fijas: «Ver la demo» / «Volver a la demo» cambia de largo y el grupo no se mueve. */
   .route-group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); width: 100%; }
   .route-group button { min-width: 0; padding: 0 6px; }
-  .mode-status { padding-left: var(--sp-3); }
-
-  .deck { display: block; padding: 0 var(--sp-4) var(--sp-5); }
-
-  .scene-col { display: block; padding: 10px; border-radius: 18px; }
-  .scene-wrap { height: clamp(260px, 72vw, 64dvh); border-radius: 12px; margin-top: var(--sp-3); }
-
-  .cue { margin-top: var(--sp-3); }
-
-  .transport { flex-direction: column; margin-top: var(--sp-4); }
+  .view-switch { grid-auto-columns: minmax(0, 1fr); border-radius: 22px; }
+  .view-switch button { padding: 4px var(--sp-2); }
+  .escena-tools .btn { padding: 0 var(--sp-2); }
   .transport-btns { width: 100%; }
   .transport-btns .btn { flex: 1; }
-  .timeline { width: 100%; }
-
-  .rail-col { position: static; }
-  .rail { position: static; max-height: none; overflow: visible; margin-top: var(--sp-5); padding: 0; }
-  .mind { max-width: 480px; width: 100%; justify-self: center; }
-
-  .modules { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); column-gap: var(--sp-5); }
 }
 
 /* Pantallas muy angostas: instrucción un poco más chica para que el capítulo 1 no ocupe cinco renglones. */
@@ -764,13 +990,9 @@ button { font: inherit; color: inherit; }
   :root { --fs-cue: 1.125rem; }
 }
 
-/* Teléfono apaisado: cabecera compacta para que la escena entre en la primera pantalla. */
-@media (max-width: 959px) and (max-height: 520px) and (orientation: landscape) {
-  .masthead { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: var(--sp-3) var(--sp-4); }
-  .lede { display: none; }
-  .routes { grid-column: 2; justify-items: end; }
-  .route-group { display: flex; width: auto; }
-  .route-group button { flex: none; min-width: 9rem; padding: 0 var(--sp-4); }
+/* Ventana baja (teléfono apaisado): la escena conserva un alto útil y la página se desplaza. */
+@media (max-height: 520px) {
+  :root { --scene-min: 260px; }
 }
 
 /* ---------- Mis imágenes: ventana a pantalla completa ---------- */
@@ -1043,6 +1265,17 @@ body:has(.gallery[open]) { overflow: hidden; }
 .g-d-kind { margin-top: var(--sp-2); color: var(--ink-2); }
 .g-d-note { max-width: 46ch; margin-top: var(--sp-4); color: var(--ink-2); }
 .g-d-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-5); }
+/* No se pudo quitar una imagen: el aviso queda junto a «Reintentar». */
+.g-d-error {
+  max-width: 46ch;
+  margin-top: var(--sp-4);
+  padding: 8px 12px;
+  border-left: 3px solid #ff6b6b;
+  border-radius: 4px;
+  background: rgba(255, 107, 107, 0.12);
+  color: var(--ink);
+}
+.g-d-error[hidden] { display: none; }
 .g-d-actions .btn[hidden] { display: none; }
 
 @media (max-width: 720px) {
